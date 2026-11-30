@@ -56,9 +56,9 @@ Same as `cube-solver-app`:
 - [x] D6 Result layout: Scan again centered under the scanned faces in the left panel; the 3D cube fills the remaining height of the right column; the step card spans the column and wraps its text. Route: delegated writer.
 - [x] D7 Half turns animate as two quarter turns (Next/Prev and clicks alike). Route: delegated writer.
 - [x] D8 Clicking a badge k travels from the current position to "move k applied": forward plays each move, backward rewinds with inverses; paths longer than one move play at 2x speed. Route: delegated writer.
-- [ ] D9 Animation speed slider in the cube panel: 0.5x to 3x in 0.5x steps, default 1x. It scales every turn duration; jumps keep their extra 2x on top. Route: delegated writer.
-- [ ] D10 Play/Pause button in the cube panel. Play runs the remaining steps one by one from the current position at the chosen speed, and its icon and label switch to Pause. Pause stops after the turn in flight. Playback stops by itself at the end; Play is disabled when the cube is solved. Manual Next/Prev/badge clicks pause it. Route: delegated writer.
-- [ ] D11 The title bar shows the version: "Cube Solver (vX.Y.Z)" from `CARGO_PKG_VERSION`. The release workflow fails when the tag does not match `Cargo.toml`. Route: delegated writer.
+- [x] D9 Animation speed slider in the cube panel: 0.5x to 3x in 0.5x steps, default 1x. It scales every turn duration; jumps keep their extra 2x on top. Route: delegated writer.
+- [x] D10 Play/Pause button in the cube panel. Play runs the remaining steps one by one from the current position at the chosen speed, and its icon and label switch to Pause. Pause stops after the turn in flight. Playback stops by itself at the end; Play is disabled when the cube is solved. Manual Next/Prev/badge clicks pause it. Route: delegated writer.
+- [x] D11 The title bar shows the version: "Cube Solver (vX.Y.Z)" from `CARGO_PKG_VERSION`. The release workflow fails when the tag does not match `Cargo.toml`. Route: delegated writer.
 
 ## Slices
 - S9: D1, branch `feat/cube-s9-cube-state`
@@ -105,6 +105,24 @@ Same as `cube-solver-app`:
   - Parent re-ran `cargo test`: 141 + 2 passed.
   - The user tested the rebuilt app on 2026-11-30: "todo funciona bien".
 
+- S13 (`feat/cube-s13-autoplay`), delegated writer plus parent fixes:
+  - `d3e5833` feat(ui): add an animation speed slider to the 3D cube (+152/-18).
+    - `application/speed.rs` `AnimationSpeed`: clamped to 0.5..=3, snapped to 0.5, default 1, label "1.5x".
+    - `turn_duration(fast, speed)` = base ÷ speed.
+    - RED: 5 `todo!()` failures.
+  - `644e900` feat(app): auto-play the solution step by step (+187/-7).
+    - `Playback::{is_playing, toggle_play, advance_playing}`; manual navigation clears `playing`.
+    - `CubeEvent::{TogglePlay, Drained}`.
+    - RED: 6 failures.
+  - `166b8eb` feat(ui): show the app version in the title bar (+27/-8).
+    - `i18n::versioned_title`/`app_title`.
+    - `release.yml` fails on a tag that doesn't match `Cargo.toml`; README note added.
+    - RED: 2 failures.
+  - Each commit passes in isolation (155 lib + 2 at HEAD).
+  - `707ffce` fix(ui): the user found the slider collapsed to its thumb. gpui-kit's `Slider` is `flex_1`, so it now sits in a 180 px container. The parent checked this in a window capture of the example.
+  - `9d17638` fix(ui): the user found that dragging the slider rotated the cube. The cube's move handler started a drag without a press on the cube. A drag now needs `last_drag` to be set by a mouse-down on the panel. There is no automated test: the repo has no GPUI event-test harness. Pending a user check.
+  - The user tested the slider and Play/Pause on 2026-11-30: they work.
+
 ## Path semantics (D7/D8)
 - `i` = moves applied; the highlighted badge is `i-1`.
 - Clicking badge `k` targets `T = k+1`:
@@ -116,4 +134,4 @@ Same as `cube-solver-app`:
 - A new command replaces any queued animation and starts from the logical state.
 
 ## Next step
-S13: D9-D11 (user request 2026-11-30).
+Publish: create the GitHub repository, land the branches on main and tag v0.1.0 (user request 2026-11-30).
