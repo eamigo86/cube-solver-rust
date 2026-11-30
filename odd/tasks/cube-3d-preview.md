@@ -51,12 +51,21 @@ Same as `cube-solver-app`:
 - [x] D1 Domain `CubeState`: sticker model from `Facelets`, `apply(Move)` via layer rotation, `to_facelets()`. Oracle tests against `min2phase::from_moves`, and solution-applies-to-solved tests. Route: delegated writer.
 - [x] D2 UI projection math (rotation, perspective, culling, Lambert shade, depth order, animated layer angle with easing) + `CubeView` canvas rendering + drag-to-rotate. Route: delegated writer.
 - [x] D3 Result-screen integration: cube below the solution, state per step, animate on Next/Prev/badge click, keyboard steps animate too. Route: delegated writer.
-- [ ] D4 Visual check in light/dark with a real scan (user + window captures). Route: inline.
+- [x] D4 Visual check in light/dark with a real scan (user + window captures). Route: inline.
+- [x] D5 Scan screen: higher-contrast Undo/Restart (lighter border/text in dark, darker in light). Route: delegated writer.
+- [x] D6 Result layout: Scan again centered under the scanned faces in the left panel; the 3D cube fills the remaining height of the right column; the step card spans the column and wraps its text. Route: delegated writer.
+- [x] D7 Half turns animate as two quarter turns (Next/Prev and clicks alike). Route: delegated writer.
+- [x] D8 Clicking a badge k travels from the current position to "move k applied": forward plays each move, backward rewinds with inverses; paths longer than one move play at 2x speed. Route: delegated writer.
+- [ ] D9 Animation speed slider in the cube panel: 0.5x to 3x in 0.5x steps, default 1x. It scales every turn duration; jumps keep their extra 2x on top. Route: delegated writer.
+- [ ] D10 Play/Pause button in the cube panel. Play runs the remaining steps one by one from the current position at the chosen speed, and its icon and label switch to Pause. Pause stops after the turn in flight. Playback stops by itself at the end; Play is disabled when the cube is solved. Manual Next/Prev/badge clicks pause it. Route: delegated writer.
+- [ ] D11 The title bar shows the version: "Cube Solver (vX.Y.Z)" from `CARGO_PKG_VERSION`. The release workflow fails when the tag does not match `Cargo.toml`. Route: delegated writer.
 
 ## Slices
 - S9: D1, branch `feat/cube-s9-cube-state`
 - S10: D2, branch `feat/cube-s10-cube-view`
 - S11: D3, branch `feat/cube-s11-cube-steps`
+- S12: D5-D8 (user feedback after D4), branch `feat/cube-s12-playback-polish`
+- S13: D9-D11, branch `feat/cube-s13-autoplay`
 
 ## Acceptance criteria
 - `CubeState` round-trips facelets, and matches the oracle for random scrambles.
@@ -84,5 +93,27 @@ Same as `cube-solver-app`:
   - Semantics: `i` = moves applied. Next animates move `i`; Prev animates `inverse(i-1)`; clicking badge `k` plays move `k` from `state_at(k)` and sets `i = k+1`.
   - Parent re-ran tests: 131 lib + 2 pipeline passed.
 
+- D4 (2026-11-30): the user scanned a real cube, rotated the 3D cube by dragging and followed the solution; drag and solve worked correctly. Window captures (reviewed, then deleted) showed the cube panel only ~320 px tall with Scan again below it, and the step title overflowing its card. The user asked for D5-D8.
+
+- S12 (`feat/cube-s12-playback-polish`), delegated writer:
+  - `6438eee` feat(app): play solution jumps as quarter-turn paths (+277/-79).
+    - `Move::quarters`/`undo_quarters`, `Path { from, turns, fast }`, `turn_duration(fast)` 520/260 ms, and a `CubeView::play` queue.
+    - RED: E0599 on the missing quarter methods, then 20 compile errors on `Path`.
+    - GREEN: 141 lib + 2 pipeline. The invariant test checks every start i and every k over a real 14-move solution. Passes in isolation (`git archive`).
+  - `fe83209` feat(ui): let the 3D cube fill the solution column (+19/-14). Scan again sits under the faces; the cube panel is `flex_1` with min height 320; the step card is full width and wraps.
+  - `7694ad8` style(ui): raise Undo and Restart contrast (+13/-3). `ButtonCustomVariant` with a foreground border and text plus a 20% tint.
+  - Parent re-ran `cargo test`: 141 + 2 passed.
+  - The user tested the rebuilt app on 2026-11-30: "todo funciona bien".
+
+## Path semantics (D7/D8)
+- `i` = moves applied; the highlighted badge is `i-1`.
+- Clicking badge `k` targets `T = k+1`:
+  - `T > i` plays `moves[i..T]` forward;
+  - `T < i` plays `inverse(moves[j])` for `j` from `i-1` down to `T`, so move `k` stays applied;
+  - `T == i` replays move `k` from `state_at(k)`.
+- A path that spans more than one solution move runs at 2x speed (260 ms per quarter). Next, Prev and single moves run at normal speed (520 ms per quarter).
+- Every half turn is split into two quarter turns. When rewinding, a half turn plays as two counter-clockwise quarters.
+- A new command replaces any queued animation and starts from the logical state.
+
 ## Next step
-D4: user test with a real scan (light/dark, EN/ES, animations, drag, badge clicks).
+S13: D9-D11 (user request 2026-11-30).
