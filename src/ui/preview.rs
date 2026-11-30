@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::*;
 
+use crate::domain::sampling::grid_rect;
 use crate::infrastructure::camera::Shared;
 
 pub struct Preview {
@@ -75,8 +76,9 @@ impl Render for Preview {
         let scale = (vw / iw).min(vh / ih);
         let (dw, dh) = (iw * scale, ih * scale);
         let (left, top) = ((vw - dw) / 2.0, (vh - dh) / 2.0);
-        let side = 0.4 * dw.min(dh);
-        let (gx, gy) = (left + (dw - side) / 2.0, top + (dh - side) / 2.0);
+        let g = grid_rect(self.res.0 as usize, self.res.1 as usize);
+        let side = g.size as f32 * scale;
+        let (gx, gy) = (left + g.x as f32 * scale, top + g.y as f32 * scale);
 
         let line = || div().absolute().bg(white());
         let mut grid = div()
