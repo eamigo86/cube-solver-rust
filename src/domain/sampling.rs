@@ -18,6 +18,11 @@ pub fn grid_rect(width: usize, height: usize) -> GridRect {
 
 /// `rgb` is the raw, unmirrored camera frame; cells are returned row-major.
 pub fn sample_face(rgb: &[u8], width: usize, height: usize, grid: GridRect) -> [Hsv; 9] {
+    sample_face_rgb(rgb, width, height, grid).map(rgb_to_hsv)
+}
+
+/// Median RGB of the center patch of each cell, same order as `sample_face`.
+pub fn sample_face_rgb(rgb: &[u8], width: usize, height: usize, grid: GridRect) -> [[u8; 3]; 9] {
     let cell = grid.size / 3;
     let half = (cell / 5).max(2);
     std::array::from_fn(|i| {
@@ -33,7 +38,7 @@ pub fn sample_face(rgb: &[u8], width: usize, height: usize, grid: GridRect) -> [
                 }
             }
         }
-        rgb_to_hsv(channels.map(median))
+        channels.map(median)
     })
 }
 
@@ -87,6 +92,13 @@ mod tests {
         let rgb = frame(300, 200, grid);
         let want: Vec<Hsv> = COLORS.into_iter().map(rgb_to_hsv).collect();
         assert_eq!(sample_face(&rgb, 300, 200, grid).to_vec(), want);
+    }
+
+    #[test]
+    fn sample_face_rgb_returns_median_rgb_per_cell() {
+        let grid = grid_rect(300, 200);
+        let rgb = frame(300, 200, grid);
+        assert_eq!(sample_face_rgb(&rgb, 300, 200, grid), COLORS);
     }
 
     #[test]

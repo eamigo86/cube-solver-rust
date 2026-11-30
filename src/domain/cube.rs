@@ -1,5 +1,6 @@
 use super::color::CubeColor;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanStep {
     pub center: CubeColor,
     pub top: CubeColor,
