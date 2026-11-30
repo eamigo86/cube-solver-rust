@@ -24,7 +24,7 @@ The viability study (reference: Szostak21/Cube_Solver) found one unproven risk: 
 - [x] T1 Scaffold crate with gpui-kit + nokhwa; `cargo build` passes. Route: delegated writer (preparation reading of gpui-pre/nokhwa APIs).
 - [x] T2 Frame conversion RGB -> BGRA mirrored, unit-tested RED -> GREEN. Route: delegated writer.
 - [x] T3 Window with live feed, grid overlay, fps counters. Route: delegated writer.
-- [ ] T4 Run >= 3 min; record camera fps, UI fps, RSS samples. Route: inline (parent).
+- [x] T4 Run >= 3 min; record camera fps, UI fps, RSS samples. Route: inline (parent).
 
 ## Acceptance criteria
 - Displayed feed >= 25 fps at the camera's 1280x720 or 640x480 mode.
@@ -47,5 +47,13 @@ The viability study (reference: Szostak21/Cube_Solver) found one unproven risk: 
   - RSS: 270 MB at 10 s, ~277-279 MB plateau through the hidden phase, 285 MB at 220 s (+15 MB total). The last 20 s of rendering added ~7 MB; only ~47 s of visible rendering in total, so the memory criterion is not yet proven.
   - Verdict so far: fps criterion PASS (>= 25 fps, ~54 fps visible). Memory criterion INCONCLUSIVE; needs a run with the window visible for 3 min.
 
+- T4 attempt 4 (user terminal, window kept visible, 220 s): same camera format.
+  - Camera thread: avg 59.7 fps. UI: avg 48.8 fps, range 39-57, only s1 (startup) below 25. Latest-frame-wins drops the frames the UI cannot paint.
+  - RSS: 275.1 MB at 10 s -> 276.5 MB at 220 s (+1.4 MB), with transient 279-280 MB spikes that return. No upward trend: `Window::drop_image` per frame keeps the atlas bounded.
+  - Verdict: fps PASS, memory PASS. Not observed by the parent: grid centering on resize and clean close via the window (process was ended with SIGTERM by the sampler).
+
+## Outcome
+Spike succeeded: GPUI (via gpui-kit 0.12) sustains a 1280x720 webcam preview at ~50 fps with flat memory on macOS. The main risk from the viability study is retired.
+
 ## Next step
-T4: repeat with the window kept visible (not covered/minimized) for the full 3.5 min; pass if RSS growth after warm-up < ~50 MB.
+Port the scanning flow (6-face capture, HSV sampling, clustering, facelet string, min2phase solver) on top of this preview.
