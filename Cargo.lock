@@ -1372,6 +1372,7 @@ version = "0.1.0"
 dependencies = [
  "gpui-kit",
  "image",
+ "min2phase",
  "nokhwa",
 ]
 
@@ -4286,6 +4287,16 @@ checksum = "f7c44f8e672c00fe5308fa235f821cb4198414e1c77935c1ab6948d3fd78550e"
 dependencies = [
  "mime",
  "unicase",
+]
+
+[[package]]
+name = "min2phase"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a639c3d60aab401be39bd3e2e946326e3a75a44f02316bb1b3c8092288a2f13a"
+dependencies = [
+ "lazy_static",
+ "rand 0.8.8",
 ]
 
 [[package]]

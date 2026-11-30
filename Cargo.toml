@@ -8,3 +8,6 @@ gpui-kit = "0.12"
 nokhwa = { version = "0.10", features = ["input-native"] }
 # Same major as the version GPUI uses (RenderImage holds image::Frame).
 image = { version = "0.25", default-features = false }
+
+[dev-dependencies]
+min2phase = "0.2"
