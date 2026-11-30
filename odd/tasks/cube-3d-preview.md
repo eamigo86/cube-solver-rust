@@ -1,0 +1,72 @@
+# Feature: cube-3d-preview
+
+## Objective
+Add a 3D cube below the solution on the result screen. The user can rotate it by dragging with the cursor. Clicking a step animates the cube performing that move.
+
+## Problem / why
+The solution is currently text only: notation badges and a step card. A live 3D cube that shows the state at each step makes the guided solve much easier to follow (user request, 2026-11-30).
+
+## Reference
+The user's own Three.js prototype (`~/Documents/Mis Tests/rubik_tutorial_app/sources/js/rubik-viewer.js`, `rubik-core.js`):
+- Geometry: cubies at integer positions -1..1, black body box 0.94, stickers 0.7 x 0.7 offset 0.475 from the cubie center.
+- Camera: perspective, FOV 45, at (5.1, 4.6, 6.2) looking at the origin, so F, R and U are visible. The orbit is controlled by dragging.
+- Animation: ease-out cubic `1 - (1 - t)^3`, 520 ms for quarter turns, 680 ms for half turns.
+- Lighting: hemisphere + key directional + cyan rim. Approximated here with per-face Lambert shading.
+
+## Key technical decision
+GPUI has no 3D pipeline or custom shaders (confirmed in the viability study). The cube is rendered in software:
+- rotate (yaw/pitch) and perspective-project the vertices;
+- back-face cull;
+- sort polygons by depth (painter's algorithm);
+- paint with `window.paint_path` inside a `canvas`.
+
+This is about 150 polygons per frame, which is trivial at 60 fps.
+
+## Scope
+- In:
+  - A pure domain sticker model (cubie position + normal + color) built from `Facelets`, with `apply(Move)` as 3D layer rotations and conversion back to `Facelets`, verified against the `min2phase::from_moves` oracle.
+  - Pure projection, culling, shading and depth-sort functions.
+  - A cube view with drag rotation and animated moves.
+  - Result-screen integration:
+    - the cube shows the state at the current step;
+    - Next and Prev animate the move (Prev animates the inverse);
+    - clicking a notation badge or step jumps to the state before that move and animates it.
+- Out: picking stickers, zoom, inertia/damping, a play-all button, lighting beyond simple shading, a cube in the scan screen.
+
+## Constraints
+Same as `cube-solver-app`:
+- strict TDD;
+- comments only when necessary;
+- clean layers, with the model in `domain` and projection/rendering in `ui`;
+- theme tokens for chrome;
+- light and dark themes;
+- English artifacts.
+
+## Modes
+- TDD: enabled (user + global CLAUDE.md); runner `cargo test`.
+- RDD: off.
+- Delivery: forecast ~700 authored lines, so `ask-on-risk` with the cached chain strategy `stacked-to-main` (user, 2026-11-30). Slices stack on `feat/cube-s8-ui-polish`.
+
+## Tasks
+- [ ] D1 Domain `CubeState`: sticker model from `Facelets`, `apply(Move)` via layer rotation, `to_facelets()`. Oracle tests against `min2phase::from_moves`, and solution-applies-to-solved tests. Route: delegated writer.
+- [ ] D2 UI projection math (rotation, perspective, culling, Lambert shade, depth order, animated layer angle with easing) + `CubeView` canvas rendering + drag-to-rotate. Route: delegated writer.
+- [ ] D3 Result-screen integration: cube below the solution, state per step, animate on Next/Prev/badge click, keyboard steps animate too. Route: delegated writer.
+- [ ] D4 Visual check in light/dark with a real scan (user + window captures). Route: inline.
+
+## Slices
+- S9: D1, branch `feat/cube-s9-cube-state`
+- S10: D2, branch `feat/cube-s10-cube-view`
+- S11: D3, branch `feat/cube-s11-cube-steps`
+
+## Acceptance criteria
+- `CubeState` round-trips facelets, and matches the oracle for random scrambles.
+- Applying the app's solution to the scanned state yields the solved cube.
+- The cube renders with F/R/U visible by default and rotates smoothly while dragging.
+- Each step click animates the right layer in the right direction (U = Yellow, F = Orange, R = Blue...). The final state equals the next step's state.
+- It looks good in light and dark themes, and it fits at the 1200x900 minimum window.
+
+## Progress / evidence
+- (none yet)
+
+## Next step
+S9: D1 on `feat/cube-s9-cube-state`.
