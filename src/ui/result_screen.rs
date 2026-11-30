@@ -109,7 +109,7 @@ impl ResultScreen {
             let playback = Playback::new(initial.clone(), moves.clone());
             let lang = self.lang;
             self.cube = Some(cx.new(|cx| {
-                let mut cube = CubeView::new(initial);
+                let mut cube = CubeView::new(initial, cx);
                 cube.set_lang(lang, cx);
                 cube
             }));

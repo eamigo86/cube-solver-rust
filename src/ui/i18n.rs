@@ -133,6 +133,10 @@ pub fn drag_hint(lang: Lang) -> &'static str {
     pick(lang, "Drag to rotate", "Arrastra para girar")
 }
 
+pub fn speed_label(lang: Lang) -> &'static str {
+    pick(lang, "Animation speed", "Velocidad de animación")
+}
+
 pub fn click_move_hint(lang: Lang) -> &'static str {
     pick(
         lang,
@@ -283,6 +287,12 @@ mod tests {
     fn drag_hint_is_translated() {
         assert_eq!(drag_hint(Lang::En), "Drag to rotate");
         assert_eq!(drag_hint(Lang::Es), "Arrastra para girar");
+    }
+
+    #[test]
+    fn speed_label_is_translated() {
+        assert_eq!(speed_label(Lang::En), "Animation speed");
+        assert_eq!(speed_label(Lang::Es), "Velocidad de animación");
     }
 
     #[test]

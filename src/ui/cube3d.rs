@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use super::geometry::Rect;
 use super::palette::sticker_rgb;
+use crate::application::speed::AnimationSpeed;
 use crate::domain::color::CubeColor;
 use crate::domain::cube_state::{CubeState, Sticker};
 use crate::domain::moves::Move;
@@ -51,8 +52,9 @@ pub fn ease_out_cubic(t: f32) -> f32 {
     1.0 - (1.0 - t).powi(3)
 }
 
-pub fn turn_duration(fast: bool) -> Duration {
-    Duration::from_millis(if fast { 260 } else { 520 })
+pub fn turn_duration(fast: bool, speed: AnimationSpeed) -> Duration {
+    let base_ms = if fast { 260.0 } else { 520.0 };
+    Duration::from_millis((base_ms / speed.value()).round() as u64)
 }
 
 #[derive(Debug, Clone)]
@@ -302,6 +304,7 @@ mod tests {
         build_scene, ease_out_cubic, lambert, project_point, project_scene, turn_duration, Camera,
         Piece, MAX_PITCH,
     };
+    use crate::application::speed::AnimationSpeed;
     use crate::domain::color::CubeColor;
     use crate::domain::cube_state::CubeState;
     use crate::domain::moves::{parse_moves, Move};
@@ -501,9 +504,15 @@ mod tests {
     }
 
     #[test]
-    fn turn_duration_depends_only_on_speed() {
-        assert_eq!(turn_duration(false), Duration::from_millis(520));
-        assert_eq!(turn_duration(true), Duration::from_millis(260));
+    fn turn_duration_scales_with_jump_and_chosen_speed() {
+        let normal = AnimationSpeed::default();
+        assert_eq!(turn_duration(false, normal), Duration::from_millis(520));
+        assert_eq!(turn_duration(true, normal), Duration::from_millis(260));
+        let double = AnimationSpeed::new(2.0);
+        assert_eq!(turn_duration(false, double), Duration::from_millis(260));
+        assert_eq!(turn_duration(true, double), Duration::from_millis(130));
+        let slow = AnimationSpeed::new(0.5);
+        assert_eq!(turn_duration(false, slow), Duration::from_millis(1040));
     }
 
     #[test]

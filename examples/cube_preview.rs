@@ -43,7 +43,7 @@ fn main() {
             gpui_kit::init(cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             gpui_kit::open_window(window_options(cx), cx, |_, cx| {
-                let cube = cx.new(|_| CubeView::new(state_after(SCRAMBLE)));
+                let cube = cx.new(|cx| CubeView::new(state_after(SCRAMBLE), cx));
                 let player = cube.clone();
                 cx.spawn(async move |cx| {
                     let moves = parse_moves(DEMO).expect("valid notation");

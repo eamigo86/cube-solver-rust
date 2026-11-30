@@ -1,7 +1,8 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
-use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
+use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _};
 use gpui_kit::*;
 
 use super::cube3d::{build_scene, project_scene, turn_duration, Camera};
@@ -9,12 +10,15 @@ use super::geometry::Rect;
 use super::i18n::{self, Lang};
 use super::palette::rgb_color;
 use crate::application::solution::Path;
+use crate::application::speed::AnimationSpeed;
 use crate::domain::cube_state::CubeState;
 use crate::domain::moves::Move;
 
 const PANEL_MIN_HEIGHT: f32 = 320.0;
 const PANEL_RADIUS: f32 = 12.0;
-const HINT_BAND: f32 = 24.0;
+const CONTROLS_BAND: f32 = 64.0;
+const SLIDER_WIDTH: f32 = 180.0;
+const SPEED_LABEL_WIDTH: f32 = 36.0;
 
 struct Animation {
     queue: VecDeque<Move>,
@@ -27,17 +31,38 @@ pub struct CubeView {
     state: CubeState,
     camera: Camera,
     animation: Option<Animation>,
+    speed: AnimationSpeed,
+    speed_slider: Entity<SliderState>,
     last_drag: Option<Point<Pixels>>,
+    _speed_subscription: Subscription,
 }
 
 impl CubeView {
-    pub fn new(state: CubeState) -> Self {
+    pub fn new(state: CubeState, cx: &mut Context<Self>) -> Self {
+        let speed = AnimationSpeed::default();
+        let speed_slider = cx.new(|_| {
+            SliderState::new()
+                .min(AnimationSpeed::MIN)
+                .max(AnimationSpeed::MAX)
+                .step(AnimationSpeed::STEP)
+                .default_value(speed.value())
+        });
+        let _speed_subscription =
+            cx.subscribe(&speed_slider, |this, _, event: &SliderEvent, cx| {
+                if let SliderEvent::Change(value) = event {
+                    this.speed = AnimationSpeed::new(value.end());
+                    cx.notify();
+                }
+            });
         Self {
             lang: Lang::En,
             state,
             camera: Camera::default(),
             animation: None,
+            speed,
+            speed_slider,
             last_drag: None,
+            _speed_subscription,
         }
     }
 
@@ -68,8 +93,9 @@ impl CubeView {
     /// The in-flight quarter turn and its linear progress; lands finished turns and starts the
     /// next queued one.
     fn progress(&mut self) -> Option<(Move, f32)> {
+        let speed = self.speed;
         let animation = self.animation.as_mut()?;
-        let total = turn_duration(animation.fast);
+        let total = turn_duration(animation.fast, speed);
         while animation.start.elapsed() >= total {
             let Some(done) = animation.queue.pop_front() else {
                 break;
@@ -112,7 +138,7 @@ impl Render for CubeView {
                     x: f32::from(bounds.origin.x),
                     y: f32::from(bounds.origin.y),
                     w: f32::from(bounds.size.width),
-                    h: f32::from(bounds.size.height) - HINT_BAND,
+                    h: f32::from(bounds.size.height) - CONTROLS_BAND,
                 };
                 for polygon in project_scene(&pieces, camera, area) {
                     let mut points = polygon.points.iter().map(|&[x, y]| point(px(x), px(y)));
@@ -172,16 +198,37 @@ impl Render for CubeView {
             )
             .child(scene)
             .child(
-                div()
+                v_flex()
                     .absolute()
                     .bottom(px(8.))
                     .left_0()
                     .right_0()
-                    .flex()
-                    .justify_center()
-                    .text_xs()
-                    .text_color(hint_color)
-                    .child(i18n::drag_hint(self.lang)),
+                    .items_center()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .gap_3()
+                            .items_center()
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .child(
+                                Slider::new(&self.speed_slider)
+                                    .w(px(SLIDER_WIDTH))
+                                    .accessibility_label(i18n::speed_label(self.lang)),
+                            )
+                            .child(
+                                div()
+                                    .w(px(SPEED_LABEL_WIDTH))
+                                    .text_sm()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(self.speed.label()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(hint_color)
+                            .child(i18n::drag_hint(self.lang)),
+                    ),
             )
     }
 }
