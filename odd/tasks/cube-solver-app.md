@@ -146,7 +146,9 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - A full 6-face scan produced "Solved in 20 moves", so the solver accepted the state as a physically valid cube.
   - The result screen in dark mode renders cleanly (parent window capture). Minor: extra spacing around the color chips in the orientation sentence.
   - Capture tooling note: the bundled app owns several layer-0 helper windows, so pick the largest window by area.
-  - Pending user confirmation: the physical cube is solved by following the moves; scan-screen visuals (grid alignment on resize, Space capture); light theme; language switch.
+  - CONFIRMED by the user (2026-11-30): following the 20 moves solved the physical cube. The acceptance criterion "a full scan of a real cube produces a valid solution" passes, which also validates the orientation corrections and the sampling order end to end.
+  - Still unconfirmed: scan-screen visuals (grid alignment on resize, Space capture), light theme, language switch.
 
 ## Next step
-Collect the user's feedback from session 1 and fix what it finds.
+- Optional polish: the language button showing the current language, and chip spacing in the orientation sentence.
+- User decisions: license, and creating a GitHub remote so CI/release run on real runners.
