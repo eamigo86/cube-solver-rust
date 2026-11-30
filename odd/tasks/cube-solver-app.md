@@ -1,0 +1,91 @@
+# Feature: cube-solver-app
+
+## Objective
+Port Szostak21/Cube_Solver to a Rust desktop app on gpui-kit. The app scans the 6 faces of a Rubik's cube with the webcam, classifies sticker colors, solves the cube with the two-phase algorithm, and shows the solution as notation or as guided steps. Releases are compiled per platform by CI/CD.
+
+## Problem / why
+The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustains the live preview with flat memory. The scanning, classification and solving flow from the C++ original is still missing. Distribution is also missing: the original needs OpenCV, Python and a manual build.
+
+## Scope
+- In:
+  - 6-face guided scan over the live preview.
+  - HSV sampling and capacity-constrained classification (9 stickers per color).
+  - Facelet string (URFDLB) and `min2phase` solver.
+  - Result screen with cube net, notation and step-by-step modes, and a rescan path on invalid scans.
+  - Light/dark theme (follows the system, with a toggle). EN/ES language toggle.
+  - CI (fmt, clippy, test on macOS/Linux/Windows).
+  - Tag-triggered release workflow with a macOS `.app` bundle (camera usage string, ad-hoc signed), a Windows `.exe` zip and a Linux tarball.
+  - README with usage instructions.
+- Out: manual sticker correction, 3D cube rendering, code signing/notarization with paid certificates, auto-update, persistence of preferences.
+
+## Constraints (user, 2026-11-30)
+- Strict TDD: observed RED -> GREEN -> REFACTOR for every behavior.
+- Comments in code only when necessary (non-obvious why).
+- Clean folder structure: `domain` (pure rules), `application` (use cases, ports, session state), `infrastructure` (camera, solver adapter, frame conversion), `ui` (gpui-kit views), composition in `main.rs`.
+- Simple UI, clean design, light/dark theme.
+- Technical artifacts in English.
+
+## Assumptions (defaults, change if wrong)
+- UI languages: English and Spanish (the original had EN/PL).
+- macOS releases are ad-hoc signed (no paid Apple certificate), and the README documents the first-open Gatekeeper step.
+- License file pending a user decision (original project is MIT).
+- No GitHub remote exists yet. Workflows are written and linted locally, but cannot run until the repo is pushed (a user decision).
+
+## Key technical notes
+- Sampling order: sample the raw (unmirrored) frame in row-major order. This matches the original, where `cv::flip` mutated the shared buffer so `captureFace` read the mirrored image at `2 - col`.
+- HSV uses the OpenCV 8-bit scale (H 0-180, S/V 0-255), so the original constants port as-is: cone angle `H*pi/90`, V weight 0.4, 5 refinement iterations.
+- Scan order and orientation:
+
+  | Face | Center | Top while scanning | Correction |
+  |---|---|---|---|
+  | U | Yellow | Blue | rotate 90 deg clockwise |
+  | L | Green | Yellow | none |
+  | F | Orange | Yellow | none |
+  | R | Blue | Yellow | none |
+  | B | Red | Yellow | none |
+  | D | White | Red | rotate 180 deg |
+
+- Solver: `min2phase::solve(&String, 21)` returns `"Error N"` on failure. Run it off the UI thread (static tables init on first call).
+
+## Modes
+- TDD: enabled (source: user request 2026-11-30 + global CLAUDE.md); runner: `cargo test`.
+- RDD: off (global), so no native review.
+- Delivery: forecast ~1900 authored lines, above the ~400 budget. Strategy `ask-on-risk`; chain strategy: `stacked-to-main` (user, 2026-11-30). Each slice branch stacks on the previous one and its PR targets main in order. The spike branch `feat/webcam-gpui-spike` is the base slice. Branches stay local until a GitHub remote exists.
+
+## Tasks
+- [ ] T1 Reorganize spike into clean layers (behavior unchanged, tests green). Route: delegated writer.
+- [ ] T2 Domain color: RGB->HSV (OpenCV scale), cone distance, per-cell median sampling of a 3x3 grid. Route: delegated writer.
+- [ ] T3 Domain classifier: capacity-constrained assignment with iterative cone-mean refinement. Route: delegated writer.
+- [ ] T4 Domain cube: scan sequence, orientation corrections, facelet string, color-count validation. Route: delegated writer.
+- [ ] T5 Domain moves + guided steps; application `SolveCube` use case + `CubeSolver` port; `min2phase` adapter with round-trip integration test. Route: delegated writer.
+- [ ] T6 Application `ScanSession` state + UI shell (theme, language) + scan screen (preview, grid, guide, capture via button/Space, face progress). Route: delegated writer.
+- [ ] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
+- [ ] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
+- [ ] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
+- [ ] T10 README with usage and build instructions. Route: delegated writer.
+
+## Slice forecast (authored lines)
+- S0: `feat/webcam-gpui-spike` (done, spike)
+- S1: T1 + T2 (~300), branch `feat/cube-s1-color`
+- S2: T3 + T4 (~380), branch `feat/cube-s2-classifier`
+- S3: T5 (~250), branch `feat/cube-s3-solver`
+- S4: T6 (~300), branch `feat/cube-s4-scan-ui`
+- S5: T7 (~300), branch `feat/cube-s5-result-ui`
+- S6: T8 + T9 (~230), branch `feat/cube-s6-ci-release`
+- S7: T10 (~150), branch `feat/cube-s7-readme`
+
+## Acceptance criteria
+- A full scan of a real cube produces a valid solution. A scrambled-state round trip in tests (scramble -> facelets -> solve -> apply) returns the solved cube.
+- An invalid scan shows a clear message and lets the user rescan.
+- The theme toggles between light and dark, and the default follows the system.
+- `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` pass. Workflows pass `actionlint` (if available). The macOS bundle opens locally and asks for camera access.
+- The README explains download, first open, scanning order and reading the solution.
+
+## Checks
+`cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `cargo build --release`, local macOS bundle smoke test (user-run for camera), `actionlint`.
+
+## Progress / evidence
+- (none yet)
+
+## Next step
+Get the chain strategy, then T1.
