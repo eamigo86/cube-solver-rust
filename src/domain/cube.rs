@@ -42,7 +42,6 @@ impl Facelets {
         &self.0
     }
 
-    #[cfg(test)]
     pub(crate) fn from_letters(letters: &str) -> Self {
         Self(letters.to_string())
     }
