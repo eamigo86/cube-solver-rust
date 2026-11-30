@@ -159,7 +159,7 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - `9d05186`: TDD for `fitted_cell`/`face_width`/`panel_content_width` (RED E0432; GREEN 96 lib). Faces are 3x2 with 39 px cells, filling 270 of 271 px. Undo/Restart are `Button::outline` with `Undo2`/`RefreshCw` icons. Pending cells use a `secondary` fill plus a `muted_foreground` 40% outline, chosen from default-theme.json contrast. The panel scrolls with `overflow_y_scroll`.
   - `ae5f13b` (parent, inline): the window opens at 1200x900 and that is also its minimum size. The user's capture at 772 pt tall clipped the third row and the tip.
   - Parent window captures of the bundled app, EN dark at 900 pt: all 6 faces and the tip fit, with ~40 pt to spare; Undo/Restart read well, both disabled and enabled; a full scan still reaches the result screen.
-  - Not observed: the light theme and ES at the new size (the user did not toggle them during the capture window). Captures were deleted after review.
+  - The user confirmed (2026-11-30) that the light theme and ES look good at the new size. Captures were deleted after review.
   - Trade-off noted to the user: a 900 pt minimum height may exceed the usable height of a 13" laptop with the Dock visible.
 
 ## Next step
