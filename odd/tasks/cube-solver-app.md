@@ -61,7 +61,7 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T6a Application `ScanSession` (steps, capture, undo, restart, completion) + UI i18n EN/ES strings, TDD. Route: delegated writer.
 - [x] T6b UI shell: title bar, light/dark (system default + toggle), language toggle. Async camera start with in-app "starting" and "unavailable/permission" states instead of a terminal exit. Camera selector. Route: delegated writer.
 - [x] T6c Scan screen: mirrored preview with grid aligned to the sampled region at any window size, instruction panel, Capture (button + Space), Undo, Restart, 6-face progress with captured swatches. Route: delegated writer.
-- [ ] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
+- [x] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
 - [ ] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
 - [ ] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
 - [ ] T10 README with usage and build instructions. Route: delegated writer.
@@ -122,5 +122,14 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - Risk: the grid alignment relies on the `PANEL_WIDTH`/`PREVIEW_PADDING` constants matching the real layout.
   - Not checked visually yet: this needs a live camera, so the user has to look.
 
+- S5 (`feat/cube-s5-result-ui`, ~910 authored lines in 2 commits; each commit is a slice candidate: S5a `70c42cc` 422, S5b `19b6c55` 489):
+  - `70c42cc`: `SolveState`, `SolutionMode`, `StepNav`, notation and classified-cell mapping, plus EN/ES texts. RED E0432/E0425; GREEN 93 lib.
+  - `19b6c55`: background solve (`cx.spawn` + `background_executor`), injected `Arc<dyn CubeSolver>` from `main.rs`, and a result screen with:
+    - "What we read" faces;
+    - segmented Notation / Step-by-step tabs, with Copy to clipboard;
+    - a step card with progress and Left/Right/Space keys;
+    - a warning alert on invalid scans, and "Scan again".
+  - Parent re-ran tests: 93 lib + 2 pipeline passed. Not checked visually.
+
 ## Next step
-S5: T7 result screen on `feat/cube-s5-result-ui`, then one user session with a real cube covering scan + result.
+S6: T8 + T9 on `feat/cube-s6-ci-release`. Then one user session with a real cube using the locally built `.app` (scan + result + camera prompt).
