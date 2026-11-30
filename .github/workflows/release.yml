@@ -67,7 +67,7 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          $files = @('target/release/cube-solver.exe')
+          $files = @('target/release/cube-solver.exe', 'LICENSE')
           if (Test-Path README.md) { $files += 'README.md' }
           Compress-Archive -Path $files -DestinationPath "CubeSolver-$env:VERSION-windows-x64.zip"
       - uses: actions/upload-artifact@v4
@@ -94,7 +94,7 @@ jobs:
       - run: cargo build --release
       - name: Package
         run: |
-          files=target/release/cube-solver
+          files="target/release/cube-solver LICENSE"
           [ -f README.md ] && files="$files README.md"
           tar -czf "CubeSolver-$VERSION-linux-x64.tar.gz" \
             --transform 's|.*/||' $files

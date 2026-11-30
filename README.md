@@ -134,3 +134,7 @@ Unit tests live next to the code they cover. `tests/pipeline.rs` is the end-to-e
 3. Push the tag.
 
 The Release workflow builds the macOS, Windows and Linux artifacts and publishes the GitHub release. CI (format, clippy, test on all three OSes) runs on pushes to `main` and on pull requests.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
