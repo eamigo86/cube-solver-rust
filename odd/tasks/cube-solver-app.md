@@ -64,7 +64,7 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
 - [x] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
 - [x] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
-- [ ] T10 README with usage and build instructions. Route: delegated writer.
+- [x] T10 README with usage and build instructions. Route: delegated writer.
 
 ## Slice forecast (authored lines)
 - S0: `feat/webcam-gpui-spike` (done, spike)
@@ -138,6 +138,15 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - Local checks: bundle built; `plutil -lint` OK; `codesign --verify --deep --strict` OK (also inside the mounted DMG); YAML parses; cargo fmt/clippy/test OK.
   - Not verified: real runners (no remote), actionlint/shellcheck (not installed).
 
+- S7 (`feat/cube-s7-readme`): `a3c1693` README (136 lines), cross-checked against code labels, keys, scan table and artifact names. Reported app quirks:
+  - the language button shows the target language ("ES" while in English);
+  - Space is bound screen-wide on the result screen (harmless).
+- User session 1 (bundled `dist/Cube Solver.app` opened via `open`):
+  - The camera permission was granted to the app itself (Insta360 Link 2 Pro).
+  - A full 6-face scan produced "Solved in 20 moves", so the solver accepted the state as a physically valid cube.
+  - The result screen in dark mode renders cleanly (parent window capture). Minor: extra spacing around the color chips in the orientation sentence.
+  - Capture tooling note: the bundled app owns several layer-0 helper windows, so pick the largest window by area.
+  - Pending user confirmation: the physical cube is solved by following the moves; scan-screen visuals (grid alignment on resize, Space capture); light theme; language switch.
+
 ## Next step
-- S7: T10 README on `feat/cube-s7-readme`.
-- User session with a real cube using `dist/Cube Solver.app` (scan + result + camera prompt + light/dark).
+Collect the user's feedback from session 1 and fix what it finds.
