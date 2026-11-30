@@ -55,8 +55,8 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 ## Tasks
 - [x] T1 Reorganize spike into clean layers (behavior unchanged, tests green). Route: delegated writer.
 - [x] T2 Domain color: RGB->HSV (OpenCV scale), cone distance, per-cell median sampling of a 3x3 grid. Route: delegated writer.
-- [ ] T3 Domain classifier: capacity-constrained assignment with iterative cone-mean refinement. Route: delegated writer.
-- [ ] T4 Domain cube: scan sequence, orientation corrections, facelet string. No separate color-count validation: the capacity-constrained classifier guarantees 9 per color by construction, and physically impossible states are reported by the solver. Route: delegated writer.
+- [x] T3 Domain classifier: capacity-constrained assignment with iterative cone-mean refinement. Route: delegated writer.
+- [x] T4 Domain cube: scan sequence, orientation corrections, facelet string. No separate color-count validation: the capacity-constrained classifier guarantees 9 per color by construction, and physically impossible states are reported by the solver. Route: delegated writer.
 - [ ] T5 Domain moves + guided steps; application `SolveCube` use case + `CubeSolver` port; `min2phase` adapter with round-trip integration test. Route: delegated writer.
 - [ ] T6 Application `ScanSession` state + UI shell (theme, language) + scan screen (preview, grid, guide, capture via button/Space, face progress). Route: delegated writer.
 - [ ] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
@@ -90,5 +90,10 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - T2 `1cdc432`: TDD. RED was compile errors E0422/E0425/E0432/E0433 for the missing items; GREEN was `cargo test` 10 passed. The UI grid now uses domain `grid_rect`, so drawn = sampled (visual check pending).
   - Checks per commit: fmt, clippy `-D warnings`, test and release build all OK. Parent re-ran `cargo test`: 10 passed.
 
+- S2 (`feat/cube-s2-classifier`, ~361 authored lines):
+  - T3 `03e5ec0`: TDD. RED was 5x E0425 `classify`; GREEN was 5 passed. The capacity test would fail under plain nearest-center, because the ambiguous sticker is closer to red while red is already full (parent-reviewed).
+  - T4 `db7e69c`: TDD. RED was 7 compile errors; GREEN was 4 passed. The `min2phase::from_moves` oracle (dev-dep) confirms the hand-derived R string and the `R U F' L2 D B'` round trip.
+  - Checks: fmt, clippy, test (19 passed, re-run by parent) and release build all OK.
+
 ## Next step
-S2: T3 classifier + T4 facelets on `feat/cube-s2-classifier`.
+S3: T5 moves + SolveCube + min2phase adapter on `feat/cube-s3-solver`.
