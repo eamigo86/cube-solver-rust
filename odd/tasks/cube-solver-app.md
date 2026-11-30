@@ -58,8 +58,8 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T3 Domain classifier: capacity-constrained assignment with iterative cone-mean refinement. Route: delegated writer.
 - [x] T4 Domain cube: scan sequence, orientation corrections, facelet string. No separate color-count validation: the capacity-constrained classifier guarantees 9 per color by construction, and physically impossible states are reported by the solver. Route: delegated writer.
 - [x] T5 Domain moves + guided steps; application `SolveCube` use case + `CubeSolver` port; `min2phase` adapter with round-trip integration test. Route: delegated writer.
-- [ ] T6a Application `ScanSession` (steps, capture, undo, restart, completion) + UI i18n EN/ES strings, TDD. Route: delegated writer.
-- [ ] T6b UI shell: title bar, light/dark (system default + toggle), language toggle. Async camera start with in-app "starting" and "unavailable/permission" states instead of a terminal exit. Camera selector. Route: delegated writer.
+- [x] T6a Application `ScanSession` (steps, capture, undo, restart, completion) + UI i18n EN/ES strings, TDD. Route: delegated writer.
+- [x] T6b UI shell: title bar, light/dark (system default + toggle), language toggle. Async camera start with in-app "starting" and "unavailable/permission" states instead of a terminal exit. Camera selector. Route: delegated writer.
 - [ ] T6c Scan screen: mirrored preview with grid aligned to the sampled region at any window size, instruction panel, Capture (button + Space), Undo, Restart, 6-face progress with captured swatches. Route: delegated writer.
 - [ ] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
 - [ ] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
@@ -107,5 +107,12 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
     - `min2phase` emits `"B  D' L2 ..."`, and `"Error N"` on invalid cubes.
     - The library prints debug output to stdout. This is harmless for the GUI, and a future cleanup could silence it.
 
+- S4a (`feat/cube-s4a-shell`):
+  - T6a `816ca77` (397 lines): `ScanSession`, `sample_face_rgb`, EN/ES i18n. RED E0425/E0433 and 55 errors; GREEN 50 passed.
+  - T6b `b775d62` (759 lines): title bar, `ThemeChoice` (follows the system until toggled), language toggle, `CameraState` with a generation counter, a stoppable `CaptureHandle` (stop flag + join; nokhwa `Drop` releases the camera), an off-startup camera init with in-app starting/unavailable states, and a camera `Select`. RED E0433/E0425/E0061/E0599; GREEN 65 total (re-run by parent).
+  - T6b is over the 400 budget as one cohesive commit. It is a `size:exception` candidate when its PR is opened; the alternative is to re-split it into camera lifecycle + shell view.
+  - Parent visual check: window-only capture (`screencapture -l <CGWindowID>`) in the no-camera state, with the system in dark mode. The title bar, disabled camera select, ES and theme buttons, and the "Camera unavailable" state with its hint all render cleanly. The light theme and a live camera are not checked yet.
+  - Known gap: switching cameras leaks the previous frame's atlas entry (at most one frame per switch).
+
 ## Next step
-S4a: T6a + T6b on `feat/cube-s4a-shell`.
+S4b: T6c scan screen on `feat/cube-s4b-scan-ui`.
