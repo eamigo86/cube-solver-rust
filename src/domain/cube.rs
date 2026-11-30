@@ -40,6 +40,11 @@ impl Facelets {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    #[cfg(test)]
+    pub(crate) fn from_letters(letters: &str) -> Self {
+        Self(letters.to_string())
+    }
 }
 
 fn face_letter(color: CubeColor) -> char {
