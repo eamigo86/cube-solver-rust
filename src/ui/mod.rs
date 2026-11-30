@@ -1,5 +1,6 @@
 pub mod app;
 pub mod cube3d;
+pub mod cube_view;
 pub mod geometry;
 pub mod i18n;
 pub mod mini_face;

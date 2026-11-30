@@ -129,6 +129,10 @@ pub fn lighting_tip(lang: Lang) -> &'static str {
     )
 }
 
+pub fn drag_hint(lang: Lang) -> &'static str {
+    pick(lang, "Drag to rotate", "Arrastra para girar")
+}
+
 pub fn all_captured(lang: Lang) -> &'static str {
     pick(lang, "All faces captured", "Todas las caras capturadas")
 }
@@ -266,6 +270,12 @@ mod tests {
         CubeColor::Blue,
         CubeColor::Green,
     ];
+
+    #[test]
+    fn drag_hint_is_translated() {
+        assert_eq!(drag_hint(Lang::En), "Drag to rotate");
+        assert_eq!(drag_hint(Lang::Es), "Arrastra para girar");
+    }
 
     #[test]
     fn every_color_has_a_name_in_both_languages() {
