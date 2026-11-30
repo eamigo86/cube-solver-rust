@@ -38,8 +38,14 @@ The viability study (reference: Szostak21/Cube_Solver) found one unproven risk: 
 - T2 RED: `error[E0425]: cannot find function rgb_to_bgra_mirrored`; GREEN: `cargo test` 2 passed, 0 failed (re-run by parent).
 - T1/T3: `cargo build --release` ok; `cargo clippy --release -- -D warnings` ok (only a future-incompat note from dependency `block 0.1.6`). Reviewed by parent.
 - Frame swap: `Arc<RenderImage>` per frame via `img(ImageSource::Render)`; previous frame released with `Window::drop_image` (gpui-pre 0.3.15 `window.rs:5697`).
+- T1-T3 committed: `dfddc19` (feat: add webcam preview spike with gpui-kit and nokhwa).
 - T4 attempt 1: launched from the Claude agent shell, exited at once with "camera access not granted". macOS TCC attributes camera access to the launching app and denied it without a prompt. The spike must be run from the user's own terminal (or a bundled .app with `NSCameraUsageDescription`).
-- T4 attempt 2: sampler waited 10 min; the user did not launch the binary. Pending.
+- T4 attempt 2: sampler waited 10 min; the user did not launch the binary.
+- T4 attempt 3 (user terminal, 220 s): cameras listed = Insta360 Link 2 Pro, Insta360 Virtual, OBS Virtual, FaceTime HD; negotiated `1280x720@60FPS, YUYV`.
+  - Camera thread: steady 57-62 fps the whole run (decode + BGRA conversion on CPU keeps up at 60 fps).
+  - UI: 46-56 fps in s2-s27 and s196-s215; 0 fps in s28-s194, including the 1 Hz HUD refresh, while the stdout loop kept running. GPUI reports a macOS window as `Hidden` when `NSWindow.occlusionState` says it is fully covered/minimized/on another Space (gpui-pre 0.3.15 `platform.rs:86-110`), so the gap is most likely the window being covered. Not confirmed with the user.
+  - RSS: 270 MB at 10 s, ~277-279 MB plateau through the hidden phase, 285 MB at 220 s (+15 MB total). The last 20 s of rendering added ~7 MB; only ~47 s of visible rendering in total, so the memory criterion is not yet proven.
+  - Verdict so far: fps criterion PASS (>= 25 fps, ~54 fps visible). Memory criterion INCONCLUSIVE; needs a run with the window visible for 3 min.
 
 ## Next step
-T4: user runs `./target/release/cube_solver_rust` from their own terminal while the parent samples RSS and reads the fps log.
+T4: repeat with the window kept visible (not covered/minimized) for the full 3.5 min; pass if RSS growth after warm-up < ~50 MB.
