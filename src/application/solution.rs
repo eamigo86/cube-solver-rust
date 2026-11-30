@@ -14,6 +14,11 @@ impl SolveState {
     }
 }
 
+pub fn notation(moves: &[Move]) -> String {
+    let tokens: Vec<String> = moves.iter().map(Move::to_string).collect();
+    tokens.join(" ")
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum SolutionMode {
     #[default]
@@ -78,10 +83,6 @@ impl StepNav {
         }
     }
 
-    pub fn reset(&mut self) {
-        self.index = 0;
-    }
-
     pub fn percent(&self) -> f32 {
         if self.total == 0 {
             return 100.0;
@@ -92,7 +93,7 @@ impl StepNav {
 
 #[cfg(test)]
 mod tests {
-    use super::{SolutionMode, SolveState, StepNav};
+    use super::{notation, SolutionMode, SolveState, StepNav};
     use crate::application::solve_cube::SolveError;
     use crate::domain::moves::{parse_moves, Move};
 
@@ -168,10 +169,8 @@ mod tests {
     }
 
     #[test]
-    fn reset_returns_to_the_first_move() {
-        let mut nav = StepNav::new(3);
-        nav.next();
-        nav.reset();
-        assert_eq!(nav.index(), 0);
+    fn notation_is_the_space_separated_moves() {
+        assert_eq!(notation(&moves("R U2 F'")), "R U2 F'");
+        assert_eq!(notation(&[]), "");
     }
 }

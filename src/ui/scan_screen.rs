@@ -11,7 +11,7 @@ use super::mini_face::{mini_face, progress_faces, FaceProgress};
 use super::palette::{rgb_color, sticker_rgb};
 use super::preview::Preview;
 use crate::application::scan_session::{CapturedFace, ScanSession};
-use crate::domain::color::CubeColor;
+use crate::domain::color::{CubeColor, Hsv};
 use crate::domain::cube::SCAN_SEQUENCE;
 use crate::infrastructure::camera::Shared;
 
@@ -22,6 +22,9 @@ actions!(scan, [Capture]);
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("space", Capture, Some(KEY_CONTEXT))]);
 }
+
+/// Emitted once all six faces are captured; carries the HSV grids in scan order.
+pub struct ScanCompleted(pub [[Hsv; 9]; 6]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanControls {
@@ -48,6 +51,8 @@ pub struct ScanScreen {
     preview: Option<Entity<Preview>>,
     focus: FocusHandle,
 }
+
+impl EventEmitter<ScanCompleted> for ScanScreen {}
 
 impl ScanScreen {
     pub fn new(shared: Arc<Shared>, cx: &mut Context<Self>) -> Self {
@@ -99,6 +104,9 @@ impl ScanScreen {
         self.session
             .capture(CapturedFace::from_frame(&frame.rgb, w, h));
         self.session_changed(cx);
+        if let Some(samples) = self.session.samples() {
+            cx.emit(ScanCompleted(samples));
+        }
     }
 
     fn undo(&mut self, cx: &mut Context<Self>) {
@@ -106,7 +114,7 @@ impl ScanScreen {
         self.session_changed(cx);
     }
 
-    fn restart(&mut self, cx: &mut Context<Self>) {
+    pub fn restart(&mut self, cx: &mut Context<Self>) {
         self.session.restart();
         self.session_changed(cx);
     }

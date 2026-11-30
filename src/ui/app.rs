@@ -11,9 +11,11 @@ use gpui_kit::component::{
 use gpui_kit::*;
 
 use super::i18n::{self, Lang};
-use super::scan_screen::ScanScreen;
+use super::result_screen::{ResultScreen, ScanAgain, SharedSolver};
+use super::scan_screen::{ScanCompleted, ScanScreen};
 use super::theme_choice::ThemeChoice;
 use crate::application::camera_state::{CameraState, CameraStatus};
+use crate::domain::color::Hsv;
 use crate::infrastructure::camera::{
     list_cameras, request_access, start_capture, CameraInfo, CaptureHandle, Shared,
 };
@@ -81,18 +83,30 @@ pub struct CubeSolverApp {
     shared: Arc<Shared>,
     capture: Option<CaptureHandle>,
     scan: Entity<ScanScreen>,
+    solver: SharedSolver,
+    result: Option<(Entity<ResultScreen>, Subscription)>,
     select: CameraSelect,
     events: mpsc::Sender<Event>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl CubeSolverApp {
-    pub fn new(shared: Arc<Shared>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        shared: Arc<Shared>,
+        solver: SharedSolver,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let (events, inbox) = mpsc::channel();
         let select = cx.new(|cx| SelectState::new(Vec::new(), None, window, cx));
         let scan = cx.new(|cx| ScanScreen::new(shared.clone(), cx));
         let subscriptions = vec![
             cx.observe_window_appearance(window, |this, window, cx| this.apply_theme(window, cx)),
+            cx.subscribe_in(
+                &scan,
+                window,
+                |this, _, event: &ScanCompleted, window, cx| this.show_result(event.0, window, cx),
+            ),
             cx.subscribe_in(
                 &select,
                 window,
@@ -111,6 +125,8 @@ impl CubeSolverApp {
             shared,
             capture: None,
             scan,
+            solver,
+            result: None,
             select,
             events,
             _subscriptions: subscriptions,
@@ -119,6 +135,21 @@ impl CubeSolverApp {
         app.discover_cameras();
         app.poll_events(inbox, window, cx);
         app
+    }
+
+    fn show_result(&mut self, samples: [[Hsv; 9]; 6], window: &mut Window, cx: &mut Context<Self>) {
+        let (solver, lang) = (self.solver.clone(), self.lang);
+        let result = cx.new(|cx| ResultScreen::new(samples, solver, lang, cx));
+        let subscription =
+            cx.subscribe_in(&result, window, |this, _, _: &ScanAgain, window, cx| {
+                this.result = None;
+                this.scan.update(cx, |scan, cx| scan.restart(cx));
+                this.scan.read(cx).focus_handle().focus(window, cx);
+                cx.notify();
+            });
+        result.read(cx).focus_handle().focus(window, cx);
+        self.result = Some((result, subscription));
+        cx.notify();
     }
 
     fn discover_cameras(&self) {
@@ -260,6 +291,9 @@ impl CubeSolverApp {
                                 this.lang = this.lang.toggled();
                                 let lang = this.lang;
                                 this.scan.update(cx, |scan, cx| scan.set_lang(lang, cx));
+                                if let Some((result, _)) = &this.result {
+                                    result.update(cx, |result, cx| result.set_lang(lang, cx));
+                                }
                                 cx.notify();
                             })),
                     )
@@ -279,6 +313,9 @@ impl CubeSolverApp {
     fn body(&self, cx: &mut Context<Self>) -> AnyElement {
         let lang = self.lang;
         let muted = cx.theme().muted_foreground;
+        if let Some((result, _)) = &self.result {
+            return result.clone().into_any_element();
+        }
         match self.camera.status() {
             CameraStatus::Starting => v_flex()
                 .size_full()
