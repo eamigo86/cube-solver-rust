@@ -65,6 +65,7 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
 - [x] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
 - [x] T10 README with usage and build instructions. Route: delegated writer.
+- [x] T12 Minor polish: language button shows the current language; no double spacing around color chips. Route: inline.
 - [x] T11 Scan panel polish from user feedback (2026-11-30, light-theme screenshot). Route: delegated writer, plus an inline window-size fix.
   - Undo/Restart buttons look good in both themes.
   - Progress faces are larger, in 3 rows x 2 columns filling the panel width.
@@ -162,6 +163,10 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - The user confirmed (2026-11-30) that the light theme and ES look good at the new size. Captures were deleted after review.
   - Trade-off noted to the user: a 900 pt minimum height may exceed the usable height of a 13" laptop with the Dock visible.
 
+- T12 minor polish (user chose it, 2026-11-30), on `feat/cube-s8-ui-polish`:
+  - The language button now shows the current language ("EN" in English, confirmed in a window capture).
+  - The orientation-sentence pieces no longer carry edge spaces, because the flex gap spaces them. TDD: the test was updated first, RED (assertion failed), then GREEN with 96 lib + 2 pipeline passed.
+
 ## Next step
-- Optional polish: the language button showing the current language, and chip spacing in the orientation sentence.
+New feature requested: 3D cube preview with drag rotation and animated moves on the result screen. Tracked in `odd/tasks/cube-3d-preview.md`.
 - User decisions: license, and creating a GitHub remote so CI/release run on real runners.

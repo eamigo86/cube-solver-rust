@@ -153,17 +153,18 @@ pub fn solved_headline(lang: Lang, moves: usize) -> String {
 }
 
 /// Text around the two color chips: facing color first, then the top color.
+/// No edge spaces: the flex gap between the pieces provides the spacing.
 pub fn hold_cube(lang: Lang) -> (&'static str, &'static str, &'static str) {
     match lang {
         Lang::En => (
-            "Hold the cube with the ",
-            " center facing you and the ",
-            " center on top.",
+            "Hold the cube with the",
+            "center facing you and the",
+            "center on top.",
         ),
         Lang::Es => (
-            "Sostén el cubo con el centro ",
-            " hacia ti y el centro ",
-            " arriba.",
+            "Sostén el cubo con el centro",
+            "hacia ti y el centro",
+            "arriba.",
         ),
     }
 }
@@ -404,21 +405,21 @@ mod tests {
     }
 
     #[test]
-    fn orientation_hint_surrounds_the_two_colors() {
+    fn orientation_hint_surrounds_the_two_colors_without_edge_spaces() {
         assert_eq!(
             hold_cube(Lang::En),
             (
-                "Hold the cube with the ",
-                " center facing you and the ",
-                " center on top."
+                "Hold the cube with the",
+                "center facing you and the",
+                "center on top."
             )
         );
         assert_eq!(
             hold_cube(Lang::Es),
             (
-                "Sostén el cubo con el centro ",
-                " hacia ti y el centro ",
-                " arriba."
+                "Sostén el cubo con el centro",
+                "hacia ti y el centro",
+                "arriba."
             )
         );
     }

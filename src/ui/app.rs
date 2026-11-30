@@ -287,7 +287,7 @@ impl CubeSolverApp {
                         Button::new("language")
                             .ghost()
                             .small()
-                            .label(lang.toggled().code())
+                            .label(lang.code())
                             .tooltip(i18n::language_toggle_tooltip(lang))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.lang = this.lang.toggled();
