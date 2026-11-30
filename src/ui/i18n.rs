@@ -97,7 +97,19 @@ pub fn scan_instruction(lang: Lang, step: ScanStep) -> String {
 }
 
 pub fn capture_label(lang: Lang) -> &'static str {
-    pick(lang, "Capture (Space)", "Capturar (Espacio)")
+    pick(lang, "Capture", "Capturar")
+}
+
+pub fn capture_key_hint(lang: Lang) -> &'static str {
+    pick(lang, "Space", "Espacio")
+}
+
+pub fn center_label(lang: Lang) -> &'static str {
+    pick(lang, "Center", "Centro")
+}
+
+pub fn top_label(lang: Lang) -> &'static str {
+    pick(lang, "Top", "Arriba")
 }
 
 pub fn undo_label(lang: Lang) -> &'static str {
@@ -222,8 +234,14 @@ mod tests {
 
     #[test]
     fn action_labels_match_in_both_languages() {
-        assert_eq!(capture_label(Lang::En), "Capture (Space)");
-        assert_eq!(capture_label(Lang::Es), "Capturar (Espacio)");
+        assert_eq!(capture_label(Lang::En), "Capture");
+        assert_eq!(capture_label(Lang::Es), "Capturar");
+        assert_eq!(capture_key_hint(Lang::En), "Space");
+        assert_eq!(capture_key_hint(Lang::Es), "Espacio");
+        assert_eq!(center_label(Lang::En), "Center");
+        assert_eq!(center_label(Lang::Es), "Centro");
+        assert_eq!(top_label(Lang::En), "Top");
+        assert_eq!(top_label(Lang::Es), "Arriba");
         assert_eq!(undo_label(Lang::Es), "Deshacer");
         assert_eq!(restart_label(Lang::Es), "Reiniciar");
         assert_eq!(all_captured(Lang::Es), "Todas las caras capturadas");

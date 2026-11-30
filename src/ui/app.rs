@@ -11,7 +11,7 @@ use gpui_kit::component::{
 use gpui_kit::*;
 
 use super::i18n::{self, Lang};
-use super::preview::Preview;
+use super::scan_screen::ScanScreen;
 use super::theme_choice::ThemeChoice;
 use crate::application::camera_state::{CameraState, CameraStatus};
 use crate::infrastructure::camera::{
@@ -80,7 +80,7 @@ pub struct CubeSolverApp {
     camera: CameraState,
     shared: Arc<Shared>,
     capture: Option<CaptureHandle>,
-    preview: Option<Entity<Preview>>,
+    scan: Entity<ScanScreen>,
     select: CameraSelect,
     events: mpsc::Sender<Event>,
     _subscriptions: Vec<Subscription>,
@@ -90,13 +90,19 @@ impl CubeSolverApp {
     pub fn new(shared: Arc<Shared>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let (events, inbox) = mpsc::channel();
         let select = cx.new(|cx| SelectState::new(Vec::new(), None, window, cx));
+        let scan = cx.new(|cx| ScanScreen::new(shared.clone(), cx));
         let subscriptions = vec![
             cx.observe_window_appearance(window, |this, window, cx| this.apply_theme(window, cx)),
-            cx.subscribe_in(&select, window, |this, _, event: &SelectEvent<_>, _, cx| {
-                if let SelectEvent::Confirm(Some(index)) = event {
-                    this.switch_camera(*index, cx);
-                }
-            }),
+            cx.subscribe_in(
+                &select,
+                window,
+                |this, _, event: &SelectEvent<_>, window, cx| {
+                    if let SelectEvent::Confirm(Some(index)) = event {
+                        this.switch_camera(*index, cx);
+                        this.scan.read(cx).focus_handle().focus(window, cx);
+                    }
+                },
+            ),
         ];
         let mut app = Self {
             lang: Lang::En,
@@ -104,7 +110,7 @@ impl CubeSolverApp {
             camera: CameraState::default(),
             shared,
             capture: None,
-            preview: None,
+            scan,
             select,
             events,
             _subscriptions: subscriptions,
@@ -156,9 +162,11 @@ impl CubeSolverApp {
             Event::Cameras(result) => {
                 let reason = result.err().unwrap_or_else(|| "no camera found".into());
                 let attempt = self.camera.begin(0);
-                self.camera_resolved(attempt, Err(reason), cx);
+                self.camera_resolved(attempt, Err(reason), window, cx);
             }
-            Event::Camera { generation, result } => self.camera_resolved(generation, result, cx),
+            Event::Camera { generation, result } => {
+                self.camera_resolved(generation, result, window, cx)
+            }
         }
     }
 
@@ -166,6 +174,7 @@ impl CubeSolverApp {
         &mut self,
         generation: u64,
         result: Result<(u32, u32), String>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if let Err(reason) = &result {
@@ -174,13 +183,14 @@ impl CubeSolverApp {
         if !self.camera.resolve(generation, result) {
             return;
         }
-        self.preview = match self.camera.status() {
-            CameraStatus::Live { width, height } => {
-                let (shared, res) = (self.shared.clone(), (*width, *height));
-                Some(cx.new(|cx| Preview::new(shared, res, cx)))
-            }
+        let res = match self.camera.status() {
+            CameraStatus::Live { width, height } => Some((*width, *height)),
             _ => None,
         };
+        self.scan.update(cx, |scan, cx| scan.set_camera(res, cx));
+        if res.is_some() {
+            self.scan.read(cx).focus_handle().focus(window, cx);
+        }
         cx.notify();
     }
 
@@ -189,7 +199,7 @@ impl CubeSolverApp {
             return;
         }
         let generation = self.camera.begin(index);
-        self.preview = None;
+        self.scan.update(cx, |scan, cx| scan.set_camera(None, cx));
         let events = self.events.clone();
         self.capture = Some(start_capture(
             index,
@@ -248,6 +258,8 @@ impl CubeSolverApp {
                             .tooltip(i18n::language_toggle_tooltip(lang))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.lang = this.lang.toggled();
+                                let lang = this.lang;
+                                this.scan.update(cx, |scan, cx| scan.set_lang(lang, cx));
                                 cx.notify();
                             })),
                     )
@@ -302,11 +314,7 @@ impl CubeSolverApp {
                 )
                 .child(div().text_xs().text_color(muted).child(reason.clone()))
                 .into_any_element(),
-            CameraStatus::Live { .. } => self
-                .preview
-                .clone()
-                .map(IntoElement::into_any_element)
-                .unwrap_or_else(|| div().into_any_element()),
+            CameraStatus::Live { .. } => self.scan.clone().into_any_element(),
         }
     }
 }

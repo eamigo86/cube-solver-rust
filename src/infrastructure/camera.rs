@@ -12,10 +12,18 @@ use nokhwa::Camera;
 
 use super::frame;
 
-/// Latest converted frame (stale ones are overwritten) plus a frame counter.
+/// Raw camera frame as RGB, before mirroring: what a face capture samples.
+pub struct RawFrame {
+    pub rgb: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Latest converted frame and latest raw frame (stale ones are overwritten) plus a frame counter.
 #[derive(Default)]
 pub struct Shared {
     pub latest: Mutex<Option<Arc<RenderImage>>>,
+    pub raw: Mutex<Option<Arc<RawFrame>>>,
     pub frames: AtomicU64,
 }
 
@@ -109,6 +117,7 @@ pub fn start_capture(
             previous.stop_and_join();
         }
         *shared.latest.lock().unwrap() = None;
+        *shared.raw.lock().unwrap() = None;
         capture(index, &shared, stop, on_result);
     })
 }
@@ -143,6 +152,11 @@ fn capture(
         // GPUI's RenderImage expects BGRA bytes; the Rgba type is just a container.
         let img = Arc::new(RenderImage::new(vec![image::Frame::new(buffer)]));
         *shared.latest.lock().unwrap() = Some(img);
+        *shared.raw.lock().unwrap() = Some(Arc::new(RawFrame {
+            rgb: rgb.into_raw(),
+            width: w,
+            height: h,
+        }));
         shared.frames.fetch_add(1, Relaxed);
     }
     if !stop.load(Relaxed) {

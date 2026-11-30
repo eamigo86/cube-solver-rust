@@ -1,5 +1,6 @@
 use crate::domain::color::{rgb_to_hsv, Hsv};
 use crate::domain::cube::{ScanStep, SCAN_SEQUENCE};
+use crate::domain::sampling::{grid_rect, sample_face_rgb};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CapturedFace {
@@ -9,6 +10,16 @@ pub struct CapturedFace {
 }
 
 impl CapturedFace {
+    /// `rgb` is a raw, unmirrored camera frame.
+    pub fn from_frame(rgb: &[u8], width: usize, height: usize) -> Self {
+        Self::from_swatches(sample_face_rgb(
+            rgb,
+            width,
+            height,
+            grid_rect(width, height),
+        ))
+    }
+
     pub fn from_swatches(swatches: [[u8; 3]; 9]) -> Self {
         Self {
             samples: swatches.map(rgb_to_hsv),
@@ -62,6 +73,7 @@ mod tests {
     use super::*;
     use crate::domain::color::{rgb_to_hsv, CubeColor};
     use crate::domain::cube::SCAN_SEQUENCE;
+    use crate::domain::sampling::grid_rect;
 
     fn face(shade: u8) -> CapturedFace {
         CapturedFace::from_swatches([[shade, 0, 0]; 9])
@@ -81,6 +93,27 @@ mod tests {
         let face = CapturedFace::from_swatches(swatches);
         assert_eq!(face.swatches, swatches);
         assert_eq!(face.samples, [rgb_to_hsv([10, 200, 30]); 9]);
+    }
+
+    #[test]
+    fn captured_face_samples_the_grid_region_of_a_raw_frame() {
+        let (w, h) = (300, 200);
+        let grid = grid_rect(w, h);
+        let mut rgb = vec![0u8; w * h * 3];
+        for y in 0..h {
+            for x in 0..w {
+                let cell = grid.size / 3;
+                let inside = (grid.x + cell..grid.x + 2 * cell).contains(&x)
+                    && (grid.y + cell..grid.y + 2 * cell).contains(&y);
+                let px = if inside { [200, 10, 10] } else { [10, 10, 200] };
+                rgb[(y * w + x) * 3..][..3].copy_from_slice(&px);
+            }
+        }
+        let face = CapturedFace::from_frame(&rgb, w, h);
+        assert_eq!(face.swatches[0], [10, 10, 200]);
+        assert_eq!(face.swatches[1], [10, 10, 200]);
+        assert_eq!(face.swatches[4], [200, 10, 10]);
+        assert_eq!(face.samples[4], rgb_to_hsv([200, 10, 10]));
     }
 
     #[test]
