@@ -2,6 +2,16 @@ use std::f32::consts::PI;
 
 const VALUE_WEIGHT: f32 = 0.4;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CubeColor {
+    White,
+    Yellow,
+    Red,
+    Orange,
+    Blue,
+    Green,
+}
+
 /// OpenCV 8-bit scale: h in [0, 180), s and v in [0, 255].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hsv {
