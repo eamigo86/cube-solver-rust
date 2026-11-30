@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Matches the minos of the arm64 binary and LSMinimumSystemVersion.
+  MACOSX_DEPLOYMENT_TARGET: '11.0'
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      value: ${{ steps.v.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "${GITHUB_REF_NAME#v}" != "$cargo_version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the Cargo.toml version $cargo_version"
+            exit 1
+          fi
+          echo "value=$cargo_version" >> "$GITHUB_OUTPUT"
+
+  macos:
+    needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          mkdir -p dist
+          lipo -create -output dist/cube-solver \
+            target/aarch64-apple-darwin/release/cube-solver \
+            target/x86_64-apple-darwin/release/cube-solver
+      - name: Bundle
+        run: scripts/bundle-macos.sh dist/cube-solver "$VERSION" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*.dmg
+
+  windows:
+    needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - name: Package
+        shell: pwsh
+        run: |
+          $files = @('target/release/cube-solver.exe', 'LICENSE')
+          if (Test-Path README.md) { $files += 'README.md' }
+          Compress-Archive -Path $files -DestinationPath "CubeSolver-$env:VERSION-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: '*.zip'
+
+  linux:
+    needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Same packages as ci.yml.
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev libfontconfig-dev libwayland-dev \
+            libxkbcommon-x11-dev libx11-xcb-dev libssl-dev libzstd-dev libasound2-dev \
+            libvulkan1
+      - run: cargo build --release
+      - name: Package
+        run: |
+          files="target/release/cube-solver packaging/icons/cube-solver.png LICENSE"
+          [ -f README.md ] && files="$files README.md"
+          tar -czf "CubeSolver-$VERSION-linux-x64.tar.gz" \
+            --transform 's|.*/||' $files
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: '*.tar.gz'
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes --title "Cube Solver $GITHUB_REF_NAME"
