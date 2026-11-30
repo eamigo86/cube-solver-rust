@@ -50,7 +50,7 @@ Same as `cube-solver-app`:
 ## Tasks
 - [x] D1 Domain `CubeState`: sticker model from `Facelets`, `apply(Move)` via layer rotation, `to_facelets()`. Oracle tests against `min2phase::from_moves`, and solution-applies-to-solved tests. Route: delegated writer.
 - [x] D2 UI projection math (rotation, perspective, culling, Lambert shade, depth order, animated layer angle with easing) + `CubeView` canvas rendering + drag-to-rotate. Route: delegated writer.
-- [ ] D3 Result-screen integration: cube below the solution, state per step, animate on Next/Prev/badge click, keyboard steps animate too. Route: delegated writer.
+- [x] D3 Result-screen integration: cube below the solution, state per step, animate on Next/Prev/badge click, keyboard steps animate too. Route: delegated writer.
 - [ ] D4 Visual check in light/dark with a real scan (user + window captures). Route: inline.
 
 ## Slices
@@ -78,5 +78,11 @@ Same as `cube-solver-app`:
   - Parent visual check (example window capture, light theme): yellow top, orange front, blue right; rounded stickers on a black body; natural perspective; the cube fills ~73% of the 320 px panel.
   - Not observed: animation frames, because the example window was occluded and GPUI stops presenting. Direction correctness is covered by the t=1 == `apply` tests.
 
+- S11 (`feat/cube-s11-cube-steps`):
+  - `ea07c03` (~214 lines): `Move::inverse`, `SolveOutcome.facelets`, and `Playback` wrapping `StepNav`, with `state_at`, `step_forward`, `step_back`, `jump_to_move`, `current_move` and `StepNav::seek`. RED 5 compile errors; GREEN 131 lib. It passes in isolation.
+  - `779a1f4` (~184 lines): `CubeView` below the solution in both tabs (only on a successful solve); the main column scrolls; Next/Prev/keys animate; badges are clickable with current/past/future styling; `click_move_hint` EN/ES.
+  - Semantics: `i` = moves applied. Next animates move `i`; Prev animates `inverse(i-1)`; clicking badge `k` plays move `k` from `state_at(k)` and sets `i = k+1`.
+  - Parent re-ran tests: 131 lib + 2 pipeline passed.
+
 ## Next step
-S11: D3 on `feat/cube-s11-cube-steps`, then a user test with a real scan.
+D4: user test with a real scan (light/dark, EN/ES, animations, drag, badge clicks).
