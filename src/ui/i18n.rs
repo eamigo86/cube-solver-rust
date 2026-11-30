@@ -1,5 +1,6 @@
 use crate::domain::color::CubeColor;
 use crate::domain::cube::ScanStep;
+use crate::domain::moves::{Move, Turn};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
@@ -136,11 +137,125 @@ pub fn solving(lang: Lang) -> &'static str {
     pick(lang, "Solving…", "Resolviendo…")
 }
 
+pub fn what_we_read(lang: Lang) -> &'static str {
+    pick(lang, "What we read", "Lo que leímos")
+}
+
+pub fn solved_headline(lang: Lang, moves: usize) -> String {
+    match (lang, moves) {
+        (Lang::En, 0) => "Your cube is already solved".into(),
+        (Lang::En, 1) => "Solved in 1 move".into(),
+        (Lang::En, n) => format!("Solved in {n} moves"),
+        (Lang::Es, 0) => "Tu cubo ya está resuelto".into(),
+        (Lang::Es, 1) => "Resuelto en 1 movimiento".into(),
+        (Lang::Es, n) => format!("Resuelto en {n} movimientos"),
+    }
+}
+
+/// Text around the two color chips: facing color first, then the top color.
+pub fn hold_cube(lang: Lang) -> (&'static str, &'static str, &'static str) {
+    match lang {
+        Lang::En => (
+            "Hold the cube with the ",
+            " center facing you and the ",
+            " center on top.",
+        ),
+        Lang::Es => (
+            "Sostén el cubo con el centro ",
+            " hacia ti y el centro ",
+            " arriba.",
+        ),
+    }
+}
+
+pub fn notation_tab(lang: Lang) -> &'static str {
+    pick(lang, "Notation", "Notación")
+}
+
+pub fn steps_tab(lang: Lang) -> &'static str {
+    pick(lang, "Step by step", "Paso a paso")
+}
+
+pub fn copy_label(lang: Lang) -> &'static str {
+    pick(lang, "Copy", "Copiar")
+}
+
+pub fn copied_label(lang: Lang) -> &'static str {
+    pick(lang, "Copied", "Copiado")
+}
+
+/// `index` is zero-based.
+pub fn step_counter(lang: Lang, index: usize, total: usize) -> String {
+    match lang {
+        Lang::En => format!("Step {} of {total}", index + 1),
+        Lang::Es => format!("Paso {} de {total}", index + 1),
+    }
+}
+
+pub fn turn_instruction(lang: Lang, mv: Move) -> String {
+    let center = color_name(lang, mv.face.center()).to_uppercase();
+    match (lang, mv.turn) {
+        (Lang::En, Turn::Clockwise) => format!("Turn the face with the {center} center clockwise"),
+        (Lang::En, Turn::Double) => format!("Turn the face with the {center} center twice"),
+        (Lang::En, Turn::CounterClockwise) => {
+            format!("Turn the face with the {center} center counter-clockwise")
+        }
+        (Lang::Es, Turn::Clockwise) => {
+            format!("Gira la cara con el centro {center} en sentido horario")
+        }
+        (Lang::Es, Turn::Double) => format!("Gira la cara con el centro {center} dos veces"),
+        (Lang::Es, Turn::CounterClockwise) => {
+            format!("Gira la cara con el centro {center} en sentido antihorario")
+        }
+    }
+}
+
+pub fn clockwise_hint(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        "Clockwise means as seen looking straight at that face.",
+        "Horario es el sentido visto mirando de frente a esa cara.",
+    )
+}
+
+pub fn previous_label(lang: Lang) -> &'static str {
+    pick(lang, "Previous", "Anterior")
+}
+
+pub fn next_label(lang: Lang) -> &'static str {
+    pick(lang, "Next", "Siguiente")
+}
+
+pub fn all_done(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        "Done! Your cube is solved.",
+        "¡Listo! Tu cubo está resuelto.",
+    )
+}
+
+pub fn invalid_scan_title(lang: Lang) -> &'static str {
+    pick(lang, "Invalid scan", "Escaneo no válido")
+}
+
+pub fn invalid_scan_message(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        "We couldn't read a valid cube. Compare the colors on the left with your cube, improve the lighting and scan again.",
+        "No pudimos leer un cubo válido. Compara los colores de la izquierda con tu cubo, mejora la iluminación y escanea de nuevo.",
+    )
+}
+
+pub fn scan_again(lang: Lang) -> &'static str {
+    pick(lang, "Scan again", "Escanear de nuevo")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::color::CubeColor;
     use crate::domain::cube::SCAN_SEQUENCE;
+    use crate::domain::moves::parse_moves;
 
     const ALL_COLORS: [CubeColor; 6] = [
         CubeColor::White,
@@ -247,5 +362,110 @@ mod tests {
         assert_eq!(all_captured(Lang::Es), "Todas las caras capturadas");
         assert_eq!(solving(Lang::En), "Solving…");
         assert_eq!(solving(Lang::Es), "Resolviendo…");
+    }
+
+    #[test]
+    fn solved_headline_handles_zero_one_and_many_moves() {
+        assert_eq!(solved_headline(Lang::En, 0), "Your cube is already solved");
+        assert_eq!(solved_headline(Lang::En, 1), "Solved in 1 move");
+        assert_eq!(solved_headline(Lang::En, 7), "Solved in 7 moves");
+        assert_eq!(solved_headline(Lang::Es, 0), "Tu cubo ya está resuelto");
+        assert_eq!(solved_headline(Lang::Es, 1), "Resuelto en 1 movimiento");
+        assert_eq!(solved_headline(Lang::Es, 7), "Resuelto en 7 movimientos");
+    }
+
+    #[test]
+    fn turn_instruction_names_the_face_and_the_turn() {
+        let mv = |text: &str| parse_moves(text).unwrap()[0];
+        assert_eq!(
+            turn_instruction(Lang::En, mv("R")),
+            "Turn the face with the BLUE center clockwise"
+        );
+        assert_eq!(
+            turn_instruction(Lang::En, mv("U2")),
+            "Turn the face with the YELLOW center twice"
+        );
+        assert_eq!(
+            turn_instruction(Lang::En, mv("F'")),
+            "Turn the face with the ORANGE center counter-clockwise"
+        );
+        assert_eq!(
+            turn_instruction(Lang::Es, mv("L")),
+            "Gira la cara con el centro VERDE en sentido horario"
+        );
+        assert_eq!(
+            turn_instruction(Lang::Es, mv("D2")),
+            "Gira la cara con el centro BLANCO dos veces"
+        );
+        assert_eq!(
+            turn_instruction(Lang::Es, mv("B'")),
+            "Gira la cara con el centro ROJO en sentido antihorario"
+        );
+    }
+
+    #[test]
+    fn orientation_hint_surrounds_the_two_colors() {
+        assert_eq!(
+            hold_cube(Lang::En),
+            (
+                "Hold the cube with the ",
+                " center facing you and the ",
+                " center on top."
+            )
+        );
+        assert_eq!(
+            hold_cube(Lang::Es),
+            (
+                "Sostén el cubo con el centro ",
+                " hacia ti y el centro ",
+                " arriba."
+            )
+        );
+    }
+
+    #[test]
+    fn step_counter_and_labels_match_in_both_languages() {
+        assert_eq!(step_counter(Lang::En, 2, 9), "Step 3 of 9");
+        assert_eq!(step_counter(Lang::Es, 2, 9), "Paso 3 de 9");
+        assert_eq!(what_we_read(Lang::En), "What we read");
+        assert_eq!(what_we_read(Lang::Es), "Lo que leímos");
+        assert_eq!(notation_tab(Lang::Es), "Notación");
+        assert_eq!(steps_tab(Lang::Es), "Paso a paso");
+        assert_eq!(
+            (copy_label(Lang::En), copied_label(Lang::En)),
+            ("Copy", "Copied")
+        );
+        assert_eq!(
+            (copy_label(Lang::Es), copied_label(Lang::Es)),
+            ("Copiar", "Copiado")
+        );
+        assert_eq!(
+            (previous_label(Lang::En), next_label(Lang::En)),
+            ("Previous", "Next")
+        );
+        assert_eq!(
+            (previous_label(Lang::Es), next_label(Lang::Es)),
+            ("Anterior", "Siguiente")
+        );
+        assert_eq!(scan_again(Lang::En), "Scan again");
+        assert_eq!(scan_again(Lang::Es), "Escanear de nuevo");
+        assert_eq!(all_done(Lang::En), "Done! Your cube is solved.");
+        assert_eq!(all_done(Lang::Es), "¡Listo! Tu cubo está resuelto.");
+        assert!(clockwise_hint(Lang::En).contains("looking straight at that face"));
+        assert!(clockwise_hint(Lang::Es).contains("de frente a esa cara"));
+    }
+
+    #[test]
+    fn invalid_scan_message_tells_the_user_how_to_recover() {
+        assert_eq!(invalid_scan_title(Lang::En), "Invalid scan");
+        assert_eq!(invalid_scan_title(Lang::Es), "Escaneo no válido");
+        assert_eq!(
+            invalid_scan_message(Lang::En),
+            "We couldn't read a valid cube. Compare the colors on the left with your cube, improve the lighting and scan again."
+        );
+        assert_eq!(
+            invalid_scan_message(Lang::Es),
+            "No pudimos leer un cubo válido. Compara los colores de la izquierda con tu cubo, mejora la iluminación y escanea de nuevo."
+        );
     }
 }

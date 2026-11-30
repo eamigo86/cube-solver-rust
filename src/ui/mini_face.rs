@@ -3,6 +3,7 @@ use gpui_kit::*;
 
 use super::palette::{rgb_color, sticker_rgb};
 use crate::application::scan_session::CapturedFace;
+use crate::domain::color::CubeColor;
 use crate::domain::cube::SCAN_SEQUENCE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +44,11 @@ pub fn progress_faces(captured: &[CapturedFace]) -> [ProgressFace; 6] {
     })
 }
 
+/// Row-major display cells of a classified face, mirrored like the captured ones.
+pub fn classified_cells(face: &[CubeColor; 9]) -> [Option<[u8; 3]>; 9] {
+    std::array::from_fn(|c| Some(sticker_rgb(face[mirrored_index(c / 3, c % 3)])))
+}
+
 /// A 3x3 face of `cell`-pixel stickers; `ring` outlines it.
 pub fn mini_face(
     cells: &[Option<[u8; 3]>; 9],
@@ -79,8 +85,9 @@ pub fn mini_face(
 
 #[cfg(test)]
 mod tests {
-    use super::{mirrored_index, progress_faces, FaceProgress};
+    use super::{classified_cells, mirrored_index, progress_faces, FaceProgress};
     use crate::application::scan_session::CapturedFace;
+    use crate::domain::color::CubeColor;
     use crate::domain::cube::SCAN_SEQUENCE;
     use crate::ui::palette::sticker_rgb;
 
@@ -124,5 +131,18 @@ mod tests {
     fn a_complete_scan_has_no_current_face() {
         let faces = progress_faces(&vec![face(); 6]);
         assert!(faces.iter().all(|f| f.state == FaceProgress::Done));
+    }
+
+    #[test]
+    fn classified_faces_show_sticker_colors_mirrored() {
+        use CubeColor::{Blue, Red};
+        let mut face = [Red; 9];
+        face[0] = Blue;
+        face[5] = Blue;
+        let cells = classified_cells(&face);
+        let blue = Some(sticker_rgb(Blue));
+        let blues: Vec<usize> = (0..9).filter(|&c| cells[c] == blue).collect();
+        assert_eq!(blues, [2, 3]);
+        assert_eq!(cells[0], Some(sticker_rgb(Red)));
     }
 }

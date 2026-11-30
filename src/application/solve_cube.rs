@@ -20,7 +20,7 @@ pub struct SolveOutcome {
 }
 
 /// `samples` holds the HSV grid of each face in `SCAN_SEQUENCE` order.
-pub fn solve_cube(samples: &[[Hsv; 9]; 6], solver: &impl CubeSolver) -> SolveOutcome {
+pub fn solve_cube(samples: &[[Hsv; 9]; 6], solver: &(impl CubeSolver + ?Sized)) -> SolveOutcome {
     let scans = std::array::from_fn(|i| FaceScan {
         center: SCAN_SEQUENCE[i].center,
         samples: samples[i],
