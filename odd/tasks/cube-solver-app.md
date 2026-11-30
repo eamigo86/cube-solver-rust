@@ -65,10 +65,11 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
 - [x] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
 - [x] T10 README with usage and build instructions. Route: delegated writer.
-- [ ] T11 Scan panel polish from user feedback (2026-11-30, light-theme screenshot). Route: delegated writer.
+- [x] T11 Scan panel polish from user feedback (2026-11-30, light-theme screenshot). Route: delegated writer, plus an inline window-size fix.
   - Undo/Restart buttons look good in both themes.
   - Progress faces are larger, in 3 rows x 2 columns filling the panel width.
   - Pending gray cells are visible in the light theme.
+  - Follow-up request: the default window is big enough for all faces, and that size is also the minimum.
 
 ## Slice forecast (authored lines)
 - S0: `feat/webcam-gpui-spike` (done, spike)
@@ -153,6 +154,13 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - Capture tooling note: the bundled app owns several layer-0 helper windows, so pick the largest window by area.
   - CONFIRMED by the user (2026-11-30): following the 20 moves solved the physical cube. The acceptance criterion "a full scan of a real cube produces a valid solution" passes, which also validates the orientation corrections and the sampling order end to end.
   - Still unconfirmed: scan-screen visuals (grid alignment on resize, Space capture), light theme, language switch.
+
+- S8 (`feat/cube-s8-ui-polish`):
+  - `9d05186`: TDD for `fitted_cell`/`face_width`/`panel_content_width` (RED E0432; GREEN 96 lib). Faces are 3x2 with 39 px cells, filling 270 of 271 px. Undo/Restart are `Button::outline` with `Undo2`/`RefreshCw` icons. Pending cells use a `secondary` fill plus a `muted_foreground` 40% outline, chosen from default-theme.json contrast. The panel scrolls with `overflow_y_scroll`.
+  - `ae5f13b` (parent, inline): the window opens at 1200x900 and that is also its minimum size. The user's capture at 772 pt tall clipped the third row and the tip.
+  - Parent window captures of the bundled app, EN dark at 900 pt: all 6 faces and the tip fit, with ~40 pt to spare; Undo/Restart read well, both disabled and enabled; a full scan still reaches the result screen.
+  - Not observed: the light theme and ES at the new size (the user did not toggle them during the capture window). Captures were deleted after review.
+  - Trade-off noted to the user: a 900 pt minimum height may exceed the usable height of a 13" laptop with the Dock visible.
 
 ## Next step
 - Optional polish: the language button showing the current language, and chip spacing in the orientation sentence.
