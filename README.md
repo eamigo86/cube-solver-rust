@@ -130,7 +130,7 @@ Unit tests live next to the code they cover. `tests/pipeline.rs` is the end-to-e
 ## Releasing
 
 1. Bump `version` in `Cargo.toml` and commit.
-2. Tag the commit `vX.Y.Z`.
+2. Tag the commit `vX.Y.Z`; the tag must match the `Cargo.toml` version, or the Release workflow fails.
 3. Push the tag.
 
 The Release workflow builds the macOS, Windows and Linux artifacts and publishes the GitHub release. CI (format, clippy, test on all three OSes) runs on pushes to `main` and on pull requests.

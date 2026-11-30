@@ -28,7 +28,15 @@ fn pick(lang: Lang, en: &'static str, es: &'static str) -> &'static str {
     }
 }
 
-pub const APP_TITLE: &str = "Cube Solver";
+const APP_NAME: &str = "Cube Solver";
+
+pub fn versioned_title(version: &str) -> String {
+    format!("{APP_NAME} (v{version})")
+}
+
+pub fn app_title() -> String {
+    versioned_title(env!("CARGO_PKG_VERSION"))
+}
 
 /// `dark` is the current theme; the tooltip names the one the button switches to.
 pub fn theme_toggle_tooltip(lang: Lang, dark: bool) -> &'static str {
@@ -295,6 +303,16 @@ mod tests {
     fn drag_hint_is_translated() {
         assert_eq!(drag_hint(Lang::En), "Drag to rotate");
         assert_eq!(drag_hint(Lang::Es), "Arrastra para girar");
+    }
+
+    #[test]
+    fn title_carries_the_version() {
+        assert_eq!(versioned_title("0.1.0"), "Cube Solver (v0.1.0)");
+    }
+
+    #[test]
+    fn app_title_uses_the_cargo_version() {
+        assert!(app_title().ends_with(concat!("(v", env!("CARGO_PKG_VERSION"), ")")));
     }
 
     #[test]

@@ -61,7 +61,7 @@ enum Event {
 
 pub fn window_options(cx: &App) -> WindowOptions {
     let titlebar = TitlebarOptions {
-        title: Some(i18n::APP_TITLE.into()),
+        title: Some(i18n::app_title().into()),
         ..TitleBar::title_bar_options()
     };
     // Tall enough for the scan panel's three rows of progress faces plus the tip.
@@ -269,7 +269,7 @@ impl CubeSolverApp {
                 div()
                     .text_sm()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(i18n::APP_TITLE),
+                    .child(i18n::app_title()),
             )
             .child(
                 h_flex()
