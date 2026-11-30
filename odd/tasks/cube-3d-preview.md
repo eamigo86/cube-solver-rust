@@ -49,7 +49,7 @@ Same as `cube-solver-app`:
 
 ## Tasks
 - [x] D1 Domain `CubeState`: sticker model from `Facelets`, `apply(Move)` via layer rotation, `to_facelets()`. Oracle tests against `min2phase::from_moves`, and solution-applies-to-solved tests. Route: delegated writer.
-- [ ] D2 UI projection math (rotation, perspective, culling, Lambert shade, depth order, animated layer angle with easing) + `CubeView` canvas rendering + drag-to-rotate. Route: delegated writer.
+- [x] D2 UI projection math (rotation, perspective, culling, Lambert shade, depth order, animated layer angle with easing) + `CubeView` canvas rendering + drag-to-rotate. Route: delegated writer.
 - [ ] D3 Result-screen integration: cube below the solution, state per step, animate on Next/Prev/badge click, keyboard steps animate too. Route: delegated writer.
 - [ ] D4 Visual check in light/dark with a real scan (user + window captures). Route: inline.
 
@@ -71,5 +71,12 @@ Same as `cube-solver-app`:
   - TDD: RED was 12 compile errors; GREEN was 9 tests. The tests cover the round trip, distinct outward positions, all 18 moves plus 6 scrambles against `min2phase::from_moves`, move+inverse, applying the solver's solution reaching solved, and `axis_and_layer` against an f32 rotation.
   - Parent re-ran the suite: 105 lib + 2 pipeline passed.
 
+- S10 (`feat/cube-s10-cube-view`): `d1f5a5f` projection math (520 lines incl. 243 test lines) + `831a6d6` `CubeView` + `drag_hint` i18n + `examples/cube_preview.rs` (254 lines).
+  - TDD: RED 15 `todo!()` failures; GREEN 15 cube3d tests + 1 i18n test.
+  - The tests cover: 27 U/F/R stickers visible by default; pitch clamp; centered and fitted projection; far-to-near order; animation at t=0 and t=1 equal to the pre- and post-`apply` geometry for all 18 moves; only the turning layer moves; easing; durations 520/680 ms; shading.
+  - Parent re-split the commits so each builds on its own (the original first commit lacked its `mod` line). The first commit passes 120 tests in isolation (`git archive` + shared target); HEAD passes 121 lib + 2 pipeline.
+  - Parent visual check (example window capture, light theme): yellow top, orange front, blue right; rounded stickers on a black body; natural perspective; the cube fills ~73% of the 320 px panel.
+  - Not observed: animation frames, because the example window was occluded and GPUI stops presenting. Direction correctness is covered by the t=1 == `apply` tests.
+
 ## Next step
-S10: D2 on `feat/cube-s10-cube-view`, including an `examples/cube_preview.rs` harness so the renderer can be checked visually without a camera.
+S11: D3 on `feat/cube-s11-cube-steps`, then a user test with a real scan.
