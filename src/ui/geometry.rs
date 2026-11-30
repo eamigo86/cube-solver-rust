@@ -2,6 +2,13 @@ use crate::domain::sampling::grid_rect;
 
 pub const PANEL_WIDTH: f32 = 320.0;
 pub const PREVIEW_PADDING: f32 = 16.0;
+pub const PANEL_PADDING: f32 = 24.0;
+pub const PANEL_BORDER: f32 = 1.0;
+
+/// Width available to the side panel's children.
+pub fn panel_content_width() -> f32 {
+    PANEL_WIDTH - PANEL_BORDER - 2.0 * PANEL_PADDING
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
@@ -58,6 +65,11 @@ pub fn center_dot(grid: Rect) -> Rect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn panel_content_width_excludes_padding_and_border() {
+        assert_eq!(panel_content_width(), 271.0);
+    }
 
     #[test]
     fn fit_rect_letterboxes_a_wide_container_vertically_when_content_is_wider() {

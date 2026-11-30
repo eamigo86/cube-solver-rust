@@ -2,12 +2,14 @@ use std::sync::Arc;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::kbd::Kbd;
-use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Disableable as _, Sizable as _};
+use gpui_kit::component::{
+    h_flex, v_flex, ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _,
+};
 use gpui_kit::*;
 
-use super::geometry::PANEL_WIDTH;
+use super::geometry::{panel_content_width, PANEL_PADDING, PANEL_WIDTH};
 use super::i18n::{self, Lang};
-use super::mini_face::{mini_face, progress_faces, FaceProgress};
+use super::mini_face::{fitted_cell, mini_face, progress_faces, FaceProgress};
 use super::palette::{rgb_color, sticker_rgb};
 use super::preview::Preview;
 use crate::application::scan_session::{CapturedFace, ScanSession};
@@ -16,6 +18,8 @@ use crate::domain::cube::SCAN_SEQUENCE;
 use crate::infrastructure::camera::Shared;
 
 const KEY_CONTEXT: &str = "ScanScreen";
+const PROGRESS_COLUMNS: usize = 2;
+const PROGRESS_GAP: f32 = 8.0;
 
 actions!(scan, [Capture]);
 
@@ -145,12 +149,13 @@ impl ScanScreen {
     fn progress(&self, cx: &App) -> impl IntoElement {
         let theme = cx.theme();
         let faces = progress_faces(self.session.captured());
-        let mut rows = v_flex().gap_2();
-        for chunk in faces.chunks(3) {
-            let mut row = h_flex().gap_2();
+        let cell = fitted_cell(panel_content_width(), PROGRESS_COLUMNS, PROGRESS_GAP);
+        let mut rows = v_flex().gap(px(PROGRESS_GAP));
+        for chunk in faces.chunks(PROGRESS_COLUMNS) {
+            let mut row = h_flex().justify_between();
             for face in chunk {
                 let ring = (face.state == FaceProgress::Current).then_some(theme.primary);
-                row = row.child(mini_face(&face.cells, 11.0, ring, cx));
+                row = row.child(mini_face(&face.cells, cell, ring, cx));
             }
             rows = rows.child(row);
         }
@@ -180,12 +185,7 @@ impl ScanScreen {
                             this.refocus(window, cx);
                         })),
                 )
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .child(self.undo_button(controls, cx))
-                        .child(self.restart_button(controls, cx)),
-                )
+                .child(self.undo_restart(controls, cx))
                 .into_any_element();
         }
         v_flex()
@@ -196,18 +196,22 @@ impl ScanScreen {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(i18n::all_captured(lang)),
             )
-            .child(
-                h_flex()
-                    .gap_2()
-                    .child(self.undo_button(controls, cx))
-                    .child(self.restart_button(controls, cx)),
-            )
+            .child(self.undo_restart(controls, cx))
             .into_any_element()
+    }
+
+    fn undo_restart(&self, controls: ScanControls, cx: &mut Context<Self>) -> impl IntoElement {
+        h_flex()
+            .gap_2()
+            .child(div().flex_1().child(self.undo_button(controls, cx)))
+            .child(div().flex_1().child(self.restart_button(controls, cx)))
     }
 
     fn undo_button(&self, controls: ScanControls, cx: &mut Context<Self>) -> Button {
         Button::new("undo")
-            .ghost()
+            .outline()
+            .w_full()
+            .icon(Icon::new(IconName::Undo2))
             .label(i18n::undo_label(self.lang))
             .disabled(!controls.can_undo)
             .on_click(cx.listener(|this, _, window, cx| {
@@ -218,7 +222,9 @@ impl ScanScreen {
 
     fn restart_button(&self, controls: ScanControls, cx: &mut Context<Self>) -> Button {
         Button::new("restart")
-            .ghost()
+            .outline()
+            .w_full()
+            .icon(Icon::new(IconName::RefreshCw))
             .label(i18n::restart_label(self.lang))
             .disabled(!controls.can_restart)
             .on_click(cx.listener(|this, _, window, cx| {
@@ -232,14 +238,7 @@ impl ScanScreen {
         let controls = ScanControls::of(&self.session);
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let mut panel = v_flex()
-            .w(px(PANEL_WIDTH))
-            .flex_shrink_0()
-            .h_full()
-            .p(px(24.))
-            .gap_5()
-            .border_l_1()
-            .border_color(border);
+        let mut panel = v_flex().min_h_full().w_full().p(px(PANEL_PADDING)).gap_5();
         if let Some(step) = self.session.current_step() {
             let index = self.session.captured().len();
             panel = panel
@@ -261,7 +260,7 @@ impl ScanScreen {
                         .child(self.info_row(i18n::top_label(lang), step.top, cx)),
                 );
         }
-        panel
+        let panel = panel
             .child(self.actions(controls, cx))
             .child(self.progress(cx))
             .child(div().flex_1())
@@ -270,7 +269,16 @@ impl ScanScreen {
                     .text_sm()
                     .text_color(muted)
                     .child(i18n::lighting_tip(lang)),
-            )
+            );
+        div()
+            .id("scan-panel")
+            .w(px(PANEL_WIDTH))
+            .flex_shrink_0()
+            .h_full()
+            .overflow_y_scroll()
+            .border_l_1()
+            .border_color(border)
+            .child(panel)
     }
 }
 

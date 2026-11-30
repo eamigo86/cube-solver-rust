@@ -49,6 +49,22 @@ pub fn classified_cells(face: &[CubeColor; 9]) -> [Option<[u8; 3]>; 9] {
     std::array::from_fn(|c| Some(sticker_rgb(face[mirrored_index(c / 3, c % 3)])))
 }
 
+const STICKER_GAP: f32 = 2.0;
+/// Padding plus border around the stickers; reserved on every face so the ring never shifts layout.
+const FRAME: f32 = 5.0;
+
+pub fn face_width(cell: f32) -> f32 {
+    cell * 3.0 + STICKER_GAP * 2.0 + FRAME * 2.0
+}
+
+/// Largest whole-pixel sticker size so `columns` faces separated by `column_gap` fit in `total`.
+pub fn fitted_cell(total: f32, columns: usize, column_gap: f32) -> f32 {
+    let face = (total - column_gap * (columns - 1) as f32) / columns as f32;
+    ((face - FRAME * 2.0 - STICKER_GAP * 2.0) / 3.0)
+        .floor()
+        .max(0.0)
+}
+
 /// A 3x3 face of `cell`-pixel stickers; `ring` outlines it.
 pub fn mini_face(
     cells: &[Option<[u8; 3]>; 9],
@@ -57,25 +73,25 @@ pub fn mini_face(
     cx: &App,
 ) -> impl IntoElement {
     let theme = cx.theme();
-    let gap = 2.0;
-    let side = cell * 3.0 + gap * 2.0;
+    let outline = theme.muted_foreground.opacity(0.4);
     let mut face = v_flex()
-        .gap(px(gap))
+        .gap(px(STICKER_GAP))
         .p(px(3.))
         .rounded(px(6.))
         .border_2()
         .border_color(ring.unwrap_or(gpui_kit::transparent_black()))
-        .w(px(side + 10.0));
+        .w(px(face_width(cell)));
     for row in cells.chunks(3) {
-        let mut line = h_flex().gap(px(gap));
+        let mut line = h_flex().gap(px(STICKER_GAP));
         for sticker in row {
-            let chip = div().size(px(cell)).rounded(px(2.));
+            let chip = div()
+                .size(px(cell))
+                .rounded(px(2.))
+                .border_1()
+                .border_color(outline);
             line = line.child(match sticker {
-                Some(rgb) => chip
-                    .bg(rgb_color(*rgb))
-                    .border_1()
-                    .border_color(theme.border),
-                None => chip.bg(theme.muted),
+                Some(rgb) => chip.bg(rgb_color(*rgb)),
+                None => chip.bg(theme.secondary),
             });
         }
         face = face.child(line);
@@ -85,7 +101,9 @@ pub fn mini_face(
 
 #[cfg(test)]
 mod tests {
-    use super::{classified_cells, mirrored_index, progress_faces, FaceProgress};
+    use super::{
+        classified_cells, face_width, fitted_cell, mirrored_index, progress_faces, FaceProgress,
+    };
     use crate::application::scan_session::CapturedFace;
     use crate::domain::color::CubeColor;
     use crate::domain::cube::SCAN_SEQUENCE;
@@ -144,5 +162,19 @@ mod tests {
         let blues: Vec<usize> = (0..9).filter(|&c| cells[c] == blue).collect();
         assert_eq!(blues, [2, 3]);
         assert_eq!(cells[0], Some(sticker_rgb(Red)));
+    }
+
+    #[test]
+    fn fitted_cells_make_the_columns_fill_the_width_without_overflow() {
+        let (total, columns, gap) = (271.0, 2, 8.0);
+        let cell = fitted_cell(total, columns, gap);
+        assert_eq!(cell, 39.0);
+        let used = columns as f32 * face_width(cell) + (columns - 1) as f32 * gap;
+        assert!(used <= total && total - used < 2.0 * 3.0 * columns as f32);
+    }
+
+    #[test]
+    fn fitted_cells_never_go_negative() {
+        assert_eq!(fitted_cell(10.0, 2, 8.0), 0.0);
     }
 }
