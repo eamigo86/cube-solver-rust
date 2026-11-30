@@ -1,8 +1,10 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
+use gpui_kit::assets::IconName;
+use gpui_kit::component::button::Button;
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
-use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _};
+use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _};
 use gpui_kit::*;
 
 use super::cube3d::{build_scene, project_scene, turn_duration, Camera};
@@ -26,6 +28,12 @@ struct Animation {
     start: Instant,
 }
 
+pub enum CubeEvent {
+    TogglePlay,
+    /// The animation queue ran dry.
+    Drained,
+}
+
 pub struct CubeView {
     lang: Lang,
     state: CubeState,
@@ -33,6 +41,8 @@ pub struct CubeView {
     animation: Option<Animation>,
     speed: AnimationSpeed,
     speed_slider: Entity<SliderState>,
+    playing: bool,
+    can_play: bool,
     last_drag: Option<Point<Pixels>>,
     _speed_subscription: Subscription,
 }
@@ -61,9 +71,17 @@ impl CubeView {
             animation: None,
             speed,
             speed_slider,
+            playing: false,
+            can_play: false,
             last_drag: None,
             _speed_subscription,
         }
+    }
+
+    pub fn set_play_state(&mut self, playing: bool, can_play: bool, cx: &mut Context<Self>) {
+        self.playing = playing;
+        self.can_play = can_play;
+        cx.notify();
     }
 
     pub fn set_lang(&mut self, lang: Lang, cx: &mut Context<Self>) {
@@ -92,7 +110,7 @@ impl CubeView {
 
     /// The in-flight quarter turn and its linear progress; lands finished turns and starts the
     /// next queued one.
-    fn progress(&mut self) -> Option<(Move, f32)> {
+    fn progress(&mut self, cx: &mut Context<Self>) -> Option<(Move, f32)> {
         let speed = self.speed;
         let animation = self.animation.as_mut()?;
         let total = turn_duration(animation.fast, speed);
@@ -105,6 +123,7 @@ impl CubeView {
         }
         let Some(&mv) = animation.queue.front() else {
             self.animation = None;
+            cx.emit(CubeEvent::Drained);
             return None;
         };
         Some((
@@ -120,9 +139,11 @@ impl CubeView {
     }
 }
 
+impl EventEmitter<CubeEvent> for CubeView {}
+
 impl Render for CubeView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let progress = self.progress();
+        let progress = self.progress(cx);
         let pieces = build_scene(&self.state, progress);
         if progress.is_some() {
             window.request_animation_frame();
@@ -210,6 +231,24 @@ impl Render for CubeView {
                             .gap_3()
                             .items_center()
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .child(
+                                Button::new("play-pause")
+                                    .small()
+                                    .icon(Icon::new(if self.playing {
+                                        IconName::Pause
+                                    } else {
+                                        IconName::Play
+                                    }))
+                                    .label(if self.playing {
+                                        i18n::pause_label(self.lang)
+                                    } else {
+                                        i18n::play_label(self.lang)
+                                    })
+                                    .disabled(!self.playing && !self.can_play)
+                                    .on_click(cx.listener(|_, _, _, cx| {
+                                        cx.emit(CubeEvent::TogglePlay);
+                                    })),
+                            )
                             .child(
                                 Slider::new(&self.speed_slider)
                                     .w(px(SLIDER_WIDTH))

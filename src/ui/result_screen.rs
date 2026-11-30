@@ -10,7 +10,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 
-use super::cube_view::CubeView;
+use super::cube_view::{CubeEvent, CubeView};
 use super::i18n::{self, Lang};
 use super::mini_face::{classified_cells, mini_face};
 use super::palette::{rgb_color, sticker_rgb};
@@ -45,6 +45,7 @@ pub struct ResultScreen {
     mode: SolutionMode,
     playback: Option<Playback>,
     cube: Option<Entity<CubeView>>,
+    _cube_subscription: Option<Subscription>,
     copied: bool,
     focus: FocusHandle,
 }
@@ -84,6 +85,7 @@ impl ResultScreen {
             mode: SolutionMode::default(),
             playback: None,
             cube: None,
+            _cube_subscription: None,
             copied: false,
             focus: cx.focus_handle(),
         }
@@ -108,21 +110,44 @@ impl ResultScreen {
             let initial = CubeState::from_facelets(&outcome.facelets);
             let playback = Playback::new(initial.clone(), moves.clone());
             let lang = self.lang;
-            self.cube = Some(cx.new(|cx| {
+            let cube = cx.new(|cx| {
                 let mut cube = CubeView::new(initial, cx);
                 cube.set_lang(lang, cx);
+                cube.set_play_state(false, !moves.is_empty(), cx);
                 cube
+            });
+            self._cube_subscription = Some(cx.subscribe(&cube, |this, _, event, cx| match event {
+                CubeEvent::TogglePlay => this.toggle_play(cx),
+                CubeEvent::Drained => this.advance_playing(cx),
             }));
+            self.cube = Some(cube);
             self.playback = Some(playback);
         }
         cx.notify();
     }
 
     fn play(&mut self, path: Option<Path>, cx: &mut Context<Self>) {
-        if let (Some(path), Some(cube)) = (path, &self.cube) {
-            cube.update(cx, |cube, cx| cube.play(path, cx));
+        if let Some(cube) = &self.cube {
+            if let Some(path) = path {
+                cube.update(cx, |cube, cx| cube.play(path, cx));
+            }
+            let (playing, can_play) = self
+                .playback
+                .as_ref()
+                .map_or((false, false), |p| (p.is_playing(), p.upcoming().is_some()));
+            cube.update(cx, |cube, cx| cube.set_play_state(playing, can_play, cx));
         }
         cx.notify();
+    }
+
+    fn toggle_play(&mut self, cx: &mut Context<Self>) {
+        let path = self.playback.as_mut().and_then(Playback::toggle_play);
+        self.play(path, cx);
+    }
+
+    fn advance_playing(&mut self, cx: &mut Context<Self>) {
+        let path = self.playback.as_mut().and_then(Playback::advance_playing);
+        self.play(path, cx);
     }
 
     fn step(&mut self, forward: bool, cx: &mut Context<Self>) {

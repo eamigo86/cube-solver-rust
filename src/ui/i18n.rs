@@ -137,6 +137,14 @@ pub fn speed_label(lang: Lang) -> &'static str {
     pick(lang, "Animation speed", "Velocidad de animación")
 }
 
+pub fn play_label(lang: Lang) -> &'static str {
+    pick(lang, "Play", "Reproducir")
+}
+
+pub fn pause_label(lang: Lang) -> &'static str {
+    pick(lang, "Pause", "Pausar")
+}
+
 pub fn click_move_hint(lang: Lang) -> &'static str {
     pick(
         lang,
@@ -293,6 +301,14 @@ mod tests {
     fn speed_label_is_translated() {
         assert_eq!(speed_label(Lang::En), "Animation speed");
         assert_eq!(speed_label(Lang::Es), "Velocidad de animación");
+    }
+
+    #[test]
+    fn play_and_pause_are_translated() {
+        assert_eq!(play_label(Lang::En), "Play");
+        assert_eq!(play_label(Lang::Es), "Reproducir");
+        assert_eq!(pause_label(Lang::En), "Pause");
+        assert_eq!(pause_label(Lang::Es), "Pausar");
     }
 
     #[test]
