@@ -60,7 +60,7 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T5 Domain moves + guided steps; application `SolveCube` use case + `CubeSolver` port; `min2phase` adapter with round-trip integration test. Route: delegated writer.
 - [x] T6a Application `ScanSession` (steps, capture, undo, restart, completion) + UI i18n EN/ES strings, TDD. Route: delegated writer.
 - [x] T6b UI shell: title bar, light/dark (system default + toggle), language toggle. Async camera start with in-app "starting" and "unavailable/permission" states instead of a terminal exit. Camera selector. Route: delegated writer.
-- [ ] T6c Scan screen: mirrored preview with grid aligned to the sampled region at any window size, instruction panel, Capture (button + Space), Undo, Restart, 6-face progress with captured swatches. Route: delegated writer.
+- [x] T6c Scan screen: mirrored preview with grid aligned to the sampled region at any window size, instruction panel, Capture (button + Space), Undo, Restart, 6-face progress with captured swatches. Route: delegated writer.
 - [ ] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
 - [ ] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
 - [ ] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
@@ -114,5 +114,13 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - Parent visual check: window-only capture (`screencapture -l <CGWindowID>`) in the no-camera state, with the system in dark mode. The title bar, disabled camera select, ES and theme buttons, and the "Camera unavailable" state with its hint all render cleanly. The light theme and a live camera are not checked yet.
   - Known gap: switching cameras leaks the previous frame's atlas entry (at most one frame per switch).
 
+- S4b (`feat/cube-s4b-scan-ui`): T6c `18da3d4` (895 authored lines, one commit, so another `size:exception` candidate).
+  - New pure, tested modules: `ui/geometry.rs` (fit/grid/center-dot math from viewport minus the panel and padding constants), `ui/palette.rs`, `ui/mini_face.rs` (mirrored index, progress faces), `ScanControls` enable rules, and `CapturedFace::from_frame`.
+  - TDD: RED 12/22/7 compile errors per behavior group; GREEN 79 lib + 2 pipeline (re-run by parent).
+  - Space capture comes from the `Capture` action bound to the `ScanScreen` key context; the title-bar Select is outside that context.
+  - The raw RGB frame is published latest-frame-wins via an `Arc` move, with no copy.
+  - Risk: the grid alignment relies on the `PANEL_WIDTH`/`PREVIEW_PADDING` constants matching the real layout.
+  - Not checked visually yet: this needs a live camera, so the user has to look.
+
 ## Next step
-S4b: T6c scan screen on `feat/cube-s4b-scan-ui`.
+S5: T7 result screen on `feat/cube-s5-result-ui`, then one user session with a real cube covering scan + result.
