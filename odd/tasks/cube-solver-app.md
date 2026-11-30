@@ -62,8 +62,8 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T6b UI shell: title bar, light/dark (system default + toggle), language toggle. Async camera start with in-app "starting" and "unavailable/permission" states instead of a terminal exit. Camera selector. Route: delegated writer.
 - [x] T6c Scan screen: mirrored preview with grid aligned to the sampled region at any window size, instruction panel, Capture (button + Space), Undo, Restart, 6-face progress with captured swatches. Route: delegated writer.
 - [x] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
-- [ ] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
-- [ ] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
+- [x] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
+- [x] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
 - [ ] T10 README with usage and build instructions. Route: delegated writer.
 
 ## Slice forecast (authored lines)
@@ -131,5 +131,13 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
     - a warning alert on invalid scans, and "Scan again".
   - Parent re-ran tests: 93 lib + 2 pipeline passed. Not checked visually.
 
+- S6 (`feat/cube-s6-ci-release`, ~230 authored lines):
+  - `aaf07ee` CI (fmt on Linux; clippy + test on 3 OS). The Linux deps come from gpui-kit `script/install-linux.sh`, plus libclang for `v4l2-sys-mit` bindgen.
+  - `2c5c9e7` release workflow. It produces a universal macOS DMG via `lipo` + `scripts/bundle-macos.sh` (Info.plist with NSCameraUsageDescription, ad-hoc codesign, deployment target 11.0), a Windows zip (`windows_subsystem` in release) and a Linux tar.gz. The release job publishes with `gh release create`, and it is the only job with `contents: write`.
+  - `e991387` (parent): the version is passed via `env` rather than inline `${{ }}` in `run:`, and the DMG now includes an Applications symlink.
+  - Local checks: bundle built; `plutil -lint` OK; `codesign --verify --deep --strict` OK (also inside the mounted DMG); YAML parses; cargo fmt/clippy/test OK.
+  - Not verified: real runners (no remote), actionlint/shellcheck (not installed).
+
 ## Next step
-S6: T8 + T9 on `feat/cube-s6-ci-release`. Then one user session with a real cube using the locally built `.app` (scan + result + camera prompt).
+- S7: T10 README on `feat/cube-s7-readme`.
+- User session with a real cube using `dist/Cube Solver.app` (scan + result + camera prompt + light/dark).
