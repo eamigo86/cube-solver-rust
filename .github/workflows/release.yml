@@ -94,7 +94,7 @@ jobs:
       - run: cargo build --release
       - name: Package
         run: |
-          files="target/release/cube-solver LICENSE"
+          files="target/release/cube-solver packaging/icons/cube-solver.png LICENSE"
           [ -f README.md ] && files="$files README.md"
           tar -czf "CubeSolver-$VERSION-linux-x64.tar.gz" \
             --transform 's|.*/||' $files

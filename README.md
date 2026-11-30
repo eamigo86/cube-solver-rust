@@ -1,3 +1,5 @@
+<img src="packaging/icons/cube-solver.png" alt="Cube Solver icon" width="96">
+
 # Cube Solver
 
 Scan a Rubik's cube with your webcam and get the solution as notation or as guided, step-by-step turns.

@@ -11,8 +11,9 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 app="$out/Cube Solver.app"
 
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/cube-solver"
+cp "$root/packaging/icons/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
 sed "s/@VERSION@/$version/g" "$root/packaging/macos/Info.plist" > "$app/Contents/Info.plist"
 
 # Ad-hoc signing: no paid certificate, so Gatekeeper still asks on first open.
