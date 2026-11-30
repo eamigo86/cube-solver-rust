@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::kbd::Kbd;
 use gpui_kit::component::{
     h_flex, v_flex, ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _,
@@ -207,9 +207,19 @@ impl ScanScreen {
             .child(div().flex_1().child(self.restart_button(controls, cx)))
     }
 
+    /// Foreground-colored border and text: high contrast in both light and dark themes.
+    fn strong_outline(cx: &App) -> ButtonCustomVariant {
+        let foreground = cx.theme().foreground;
+        ButtonCustomVariant::new(cx)
+            .color(foreground)
+            .foreground(foreground)
+            .hover(foreground.opacity(0.3))
+            .active(foreground.opacity(0.4))
+    }
+
     fn undo_button(&self, controls: ScanControls, cx: &mut Context<Self>) -> Button {
         Button::new("undo")
-            .outline()
+            .custom(Self::strong_outline(cx))
             .w_full()
             .icon(Icon::new(IconName::Undo2))
             .label(i18n::undo_label(self.lang))
@@ -222,7 +232,7 @@ impl ScanScreen {
 
     fn restart_button(&self, controls: ScanControls, cx: &mut Context<Self>) -> Button {
         Button::new("restart")
-            .outline()
+            .custom(Self::strong_outline(cx))
             .w_full()
             .icon(Icon::new(IconName::RefreshCw))
             .label(i18n::restart_label(self.lang))
