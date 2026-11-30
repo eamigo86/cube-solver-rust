@@ -203,8 +203,9 @@ impl Render for CubeView {
                 if event.pressed_button != Some(MouseButton::Left) {
                     return this.end_drag(cx);
                 }
-                if let Some(last) = this.last_drag.replace(event.position) {
-                    let delta = event.position - last;
+                // Only a press on the cube itself starts a drag; the controls swallow theirs.
+                if let Some(last) = this.last_drag.as_mut() {
+                    let delta = event.position - std::mem::replace(last, event.position);
                     this.camera.drag(f32::from(delta.x), f32::from(delta.y));
                     cx.notify();
                 }
