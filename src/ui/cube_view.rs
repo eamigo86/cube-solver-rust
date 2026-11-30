@@ -12,7 +12,7 @@ use crate::application::solution::Path;
 use crate::domain::cube_state::CubeState;
 use crate::domain::moves::Move;
 
-const PANEL_HEIGHT: f32 = 320.0;
+const PANEL_MIN_HEIGHT: f32 = 320.0;
 const PANEL_RADIUS: f32 = 12.0;
 const HINT_BAND: f32 = 24.0;
 
@@ -133,8 +133,8 @@ impl Render for CubeView {
         div()
             .relative()
             .w_full()
-            .h(px(PANEL_HEIGHT))
-            .flex_shrink_0()
+            .flex_1()
+            .min_h(px(PANEL_MIN_HEIGHT))
             .rounded(px(PANEL_RADIUS))
             .overflow_hidden()
             .border_1()

@@ -159,7 +159,11 @@ impl ResultScreen {
         self.focus.focus(window, cx);
     }
 
-    fn faces_column(&self, faces: &[[CubeColor; 9]; 6], cx: &App) -> impl IntoElement {
+    fn faces_column(
+        &self,
+        faces: &[[CubeColor; 9]; 6],
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let theme = cx.theme();
         let mut rows = v_flex().gap_2();
         for chunk in faces.chunks(3) {
@@ -185,6 +189,14 @@ impl ResultScreen {
                     .child(i18n::what_we_read(self.lang)),
             )
             .child(rows)
+            .child(
+                h_flex().w_full().justify_center().pt_3().child(
+                    Button::new("scan-again")
+                        .primary()
+                        .label(i18n::scan_again(self.lang))
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(ScanAgain))),
+                ),
+            )
     }
 
     fn orientation_hint(&self, cx: &App) -> impl IntoElement {
@@ -325,6 +337,8 @@ impl ResultScreen {
                         .child(chip(mv.face.center(), 36., cx))
                         .child(
                             div()
+                                .flex_1()
+                                .min_w_0()
                                 .text_2xl()
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(i18n::turn_instruction(lang, mv)),
@@ -361,7 +375,7 @@ impl ResultScreen {
                 .into_any_element(),
         };
         v_flex()
-            .max_w(px(620.))
+            .w_full()
             .p_6()
             .gap_5()
             .rounded(px(12.))
@@ -439,15 +453,6 @@ impl ResultScreen {
             .overflow_y_scroll()
             .child(content)
             .children(self.cube.clone())
-            .child(div().flex_1())
-            .child(
-                h_flex().flex_shrink_0().child(
-                    Button::new("scan-again")
-                        .primary()
-                        .label(i18n::scan_again(lang))
-                        .on_click(cx.listener(|_, _, _, cx| cx.emit(ScanAgain))),
-                ),
-            )
     }
 
     fn solving(&self, cx: &App) -> AnyElement {
