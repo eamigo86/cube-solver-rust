@@ -133,6 +133,14 @@ pub fn drag_hint(lang: Lang) -> &'static str {
     pick(lang, "Drag to rotate", "Arrastra para girar")
 }
 
+pub fn click_move_hint(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        "Click a move to play it on the cube",
+        "Haz clic en un movimiento para verlo en el cubo",
+    )
+}
+
 pub fn all_captured(lang: Lang) -> &'static str {
     pick(lang, "All faces captured", "Todas las caras capturadas")
 }
@@ -275,6 +283,18 @@ mod tests {
     fn drag_hint_is_translated() {
         assert_eq!(drag_hint(Lang::En), "Drag to rotate");
         assert_eq!(drag_hint(Lang::Es), "Arrastra para girar");
+    }
+
+    #[test]
+    fn move_hint_is_translated() {
+        assert_eq!(
+            click_move_hint(Lang::En),
+            "Click a move to play it on the cube"
+        );
+        assert_eq!(
+            click_move_hint(Lang::Es),
+            "Haz clic en un movimiento para verlo en el cubo"
+        );
     }
 
     #[test]

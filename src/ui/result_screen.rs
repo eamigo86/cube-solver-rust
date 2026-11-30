@@ -10,12 +10,14 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 
+use super::cube_view::CubeView;
 use super::i18n::{self, Lang};
 use super::mini_face::{classified_cells, mini_face};
 use super::palette::{rgb_color, sticker_rgb};
-use crate::application::solution::{notation, SolutionMode, SolveState, StepNav};
+use crate::application::solution::{notation, Playback, SolutionMode, SolveState, Turning};
 use crate::application::solve_cube::{solve_cube, CubeSolver, SolveOutcome};
 use crate::domain::color::{CubeColor, Hsv};
+use crate::domain::cube_state::CubeState;
 use crate::domain::moves::Move;
 
 const KEY_CONTEXT: &str = "ResultScreen";
@@ -41,7 +43,8 @@ pub struct ResultScreen {
     faces: Option<[[CubeColor; 9]; 6]>,
     state: SolveState,
     mode: SolutionMode,
-    nav: StepNav,
+    playback: Option<Playback>,
+    cube: Option<Entity<CubeView>>,
     copied: bool,
     focus: FocusHandle,
 }
@@ -79,7 +82,8 @@ impl ResultScreen {
             faces: None,
             state: SolveState::Solving,
             mode: SolutionMode::default(),
-            nav: StepNav::new(0),
+            playback: None,
+            cube: None,
             copied: false,
             focus: cx.focus_handle(),
         }
@@ -87,6 +91,9 @@ impl ResultScreen {
 
     pub fn set_lang(&mut self, lang: Lang, cx: &mut Context<Self>) {
         self.lang = lang;
+        if let Some(cube) = &self.cube {
+            cube.update(cx, |cube, cx| cube.set_lang(lang, cx));
+        }
         cx.notify();
     }
 
@@ -98,7 +105,22 @@ impl ResultScreen {
         self.faces = Some(outcome.faces);
         self.state = SolveState::from_result(outcome.moves);
         if let SolveState::Solved(moves) = &self.state {
-            self.nav = StepNav::new(moves.len());
+            let initial = CubeState::from_facelets(&outcome.facelets);
+            let playback = Playback::new(initial.clone(), moves.clone());
+            let lang = self.lang;
+            self.cube = Some(cx.new(|cx| {
+                let mut cube = CubeView::new(initial);
+                cube.set_lang(lang, cx);
+                cube
+            }));
+            self.playback = Some(playback);
+        }
+        cx.notify();
+    }
+
+    fn play(&mut self, turning: Option<Turning>, cx: &mut Context<Self>) {
+        if let (Some((from, mv)), Some(cube)) = (turning, &self.cube) {
+            cube.update(cx, |cube, cx| cube.animate(from, mv, cx));
         }
         cx.notify();
     }
@@ -107,12 +129,23 @@ impl ResultScreen {
         if self.mode != SolutionMode::Steps {
             return;
         }
-        if forward {
-            self.nav.next();
+        let Some(playback) = &mut self.playback else {
+            return;
+        };
+        let turning = if forward {
+            playback.step_forward()
         } else {
-            self.nav.prev();
-        }
-        cx.notify();
+            playback.step_back()
+        };
+        self.play(turning, cx);
+    }
+
+    fn jump(&mut self, index: usize, cx: &mut Context<Self>) {
+        let turning = self
+            .playback
+            .as_mut()
+            .and_then(|playback| playback.jump_to_move(index));
+        self.play(turning, cx);
     }
 
     fn copy(&mut self, moves: &[Move], cx: &mut Context<Self>) {
@@ -195,29 +228,63 @@ impl ResultScreen {
         )
     }
 
-    fn notation_view(&self, moves: &[Move], cx: &mut Context<Self>) -> AnyElement {
+    fn notation_view(&self, playback: &Playback, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
-        let (badge_bg, mono) = (theme.secondary, theme.mono_font_family.clone());
-        let badges = moves.iter().map(|mv| {
-            div()
-                .px_3()
-                .py_1()
-                .rounded(px(6.))
-                .bg(badge_bg)
-                .font_family(mono.clone())
-                .text_lg()
-                .child(mv.to_string())
-        });
+        let (mono, muted, foreground) = (
+            theme.mono_font_family.clone(),
+            theme.muted_foreground,
+            theme.foreground,
+        );
+        let (secondary, secondary_hover) = (theme.secondary, theme.secondary_hover);
+        let (primary, primary_hover, on_primary) =
+            (theme.primary, theme.primary_hover, theme.primary_foreground);
+        let current = playback.current_move();
+        let badges: Vec<_> = playback
+            .moves()
+            .iter()
+            .enumerate()
+            .map(|(index, mv)| {
+                let (bg, hover, fg) = if current == Some(index) {
+                    (primary, primary_hover, on_primary)
+                } else if current.is_some_and(|played| index < played) {
+                    (secondary, secondary_hover, muted)
+                } else {
+                    (secondary, secondary_hover, foreground)
+                };
+                div()
+                    .id(("move", index))
+                    .px_3()
+                    .py_1()
+                    .rounded(px(6.))
+                    .bg(bg)
+                    .text_color(fg)
+                    .font_family(mono.clone())
+                    .text_lg()
+                    .cursor_pointer()
+                    .hover(move |style| style.bg(hover))
+                    .child(mv.to_string())
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.jump(index, cx);
+                        this.refocus(window, cx);
+                    }))
+            })
+            .collect();
         let copy_label = if self.copied {
             i18n::copied_label(self.lang)
         } else {
             i18n::copy_label(self.lang)
         };
-        let owned = moves.to_vec();
+        let owned = playback.moves().to_vec();
         v_flex()
-            .gap_4()
+            .gap_3()
             .items_start()
             .child(h_flex().flex_wrap().gap_2().children(badges))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(muted)
+                    .child(i18n::click_move_hint(self.lang)),
+            )
             .child(
                 Button::new("copy")
                     .label(copy_label)
@@ -234,7 +301,7 @@ impl ResultScreen {
             .into_any_element()
     }
 
-    fn steps_view(&self, moves: &[Move], cx: &mut Context<Self>) -> AnyElement {
+    fn steps_view(&self, playback: &Playback, cx: &mut Context<Self>) -> AnyElement {
         let lang = self.lang;
         let theme = cx.theme();
         let (muted, success, mono) = (
@@ -242,13 +309,14 @@ impl ResultScreen {
             theme.success,
             theme.mono_font_family.clone(),
         );
-        let body = match moves.get(self.nav.index()) {
+        let nav = playback.nav();
+        let body = match playback.upcoming() {
             Some(mv) => v_flex()
                 .gap_3()
                 .child(div().text_sm().text_color(muted).child(i18n::step_counter(
                     lang,
-                    self.nav.index(),
-                    self.nav.total(),
+                    nav.index(),
+                    nav.total(),
                 )))
                 .child(
                     h_flex()
@@ -259,7 +327,7 @@ impl ResultScreen {
                             div()
                                 .text_2xl()
                                 .font_weight(FontWeight::SEMIBOLD)
-                                .child(i18n::turn_instruction(lang, *mv)),
+                                .child(i18n::turn_instruction(lang, mv)),
                         ),
                 )
                 .child(
@@ -300,14 +368,14 @@ impl ResultScreen {
             .border_1()
             .border_color(cx.theme().border)
             .child(body)
-            .child(Progress::new("solution-progress").value(self.nav.percent()))
+            .child(Progress::new("solution-progress").value(nav.percent()))
             .child(
                 h_flex()
                     .gap_2()
                     .child(
                         Button::new("prev")
                             .label(i18n::previous_label(lang))
-                            .disabled(!self.nav.can_prev())
+                            .disabled(!nav.can_prev())
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.step(false, cx);
                                 this.refocus(window, cx);
@@ -317,7 +385,7 @@ impl ResultScreen {
                         Button::new("next")
                             .primary()
                             .label(i18n::next_label(lang))
-                            .disabled(!self.nav.can_next())
+                            .disabled(!nav.can_next())
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.step(true, cx);
                                 this.refocus(window, cx);
@@ -327,9 +395,10 @@ impl ResultScreen {
             .into_any_element()
     }
 
-    fn solution_view(&self, moves: &[Move], cx: &mut Context<Self>) -> AnyElement {
+    fn solution_view(&self, playback: &Playback, cx: &mut Context<Self>) -> AnyElement {
         let lang = self.lang;
-        let mut view = v_flex().gap_5().child(
+        let moves = playback.moves();
+        let mut view = v_flex().flex_shrink_0().gap_4().child(
             div()
                 .text_3xl()
                 .font_weight(FontWeight::SEMIBOLD)
@@ -342,32 +411,37 @@ impl ResultScreen {
             .child(self.orientation_hint(cx))
             .child(self.mode_tabs(cx));
         view.child(match self.mode {
-            SolutionMode::Notation => self.notation_view(moves, cx),
-            SolutionMode::Steps => self.steps_view(moves, cx),
+            SolutionMode::Notation => self.notation_view(playback, cx),
+            SolutionMode::Steps => self.steps_view(playback, cx),
         })
         .into_any_element()
     }
 
     fn main_column(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let lang = self.lang;
-        let content = match &self.state {
-            SolveState::Solving => div().into_any_element(),
-            SolveState::Solved(moves) => self.solution_view(moves, cx),
-            SolveState::Failed => Alert::warning("invalid-scan", i18n::invalid_scan_message(lang))
-                .title(i18n::invalid_scan_title(lang))
-                .max_w(px(560.))
-                .into_any_element(),
+        let content = match (&self.state, &self.playback) {
+            (SolveState::Solved(_), Some(playback)) => self.solution_view(playback, cx),
+            (SolveState::Solving | SolveState::Solved(_), _) => div().into_any_element(),
+            (SolveState::Failed, _) => {
+                Alert::warning("invalid-scan", i18n::invalid_scan_message(lang))
+                    .title(i18n::invalid_scan_title(lang))
+                    .max_w(px(560.))
+                    .into_any_element()
+            }
         };
         v_flex()
+            .id("main-column")
             .flex_1()
             .min_w_0()
             .h_full()
-            .p(px(32.))
-            .gap_5()
+            .p(px(24.))
+            .gap_4()
+            .overflow_y_scroll()
             .child(content)
+            .children(self.cube.clone())
             .child(div().flex_1())
             .child(
-                h_flex().child(
+                h_flex().flex_shrink_0().child(
                     Button::new("scan-again")
                         .primary()
                         .label(i18n::scan_again(lang))
