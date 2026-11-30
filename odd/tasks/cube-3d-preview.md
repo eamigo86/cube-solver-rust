@@ -48,7 +48,7 @@ Same as `cube-solver-app`:
 - Delivery: forecast ~700 authored lines, so `ask-on-risk` with the cached chain strategy `stacked-to-main` (user, 2026-11-30). Slices stack on `feat/cube-s8-ui-polish`.
 
 ## Tasks
-- [ ] D1 Domain `CubeState`: sticker model from `Facelets`, `apply(Move)` via layer rotation, `to_facelets()`. Oracle tests against `min2phase::from_moves`, and solution-applies-to-solved tests. Route: delegated writer.
+- [x] D1 Domain `CubeState`: sticker model from `Facelets`, `apply(Move)` via layer rotation, `to_facelets()`. Oracle tests against `min2phase::from_moves`, and solution-applies-to-solved tests. Route: delegated writer.
 - [ ] D2 UI projection math (rotation, perspective, culling, Lambert shade, depth order, animated layer angle with easing) + `CubeView` canvas rendering + drag-to-rotate. Route: delegated writer.
 - [ ] D3 Result-screen integration: cube below the solution, state per step, animate on Next/Prev/badge click, keyboard steps animate too. Route: delegated writer.
 - [ ] D4 Visual check in light/dark with a real scan (user + window captures). Route: inline.
@@ -66,7 +66,10 @@ Same as `cube-solver-app`:
 - It looks good in light and dark themes, and it fits at the 1200x900 minimum window.
 
 ## Progress / evidence
-- (none yet)
+- S9 `5c9cb1f` (`feat/cube-s9-cube-state`, ~286 lines): `domain/cube_state.rs` with `Sticker { cubie, normal, color }`, `CubeState::{solved, from_facelets, to_facelets, apply, is_solved}`, `facelet_position` and `Move::axis_and_layer() -> (axis, layer, angle)`.
+  - Axes: +x = R, +y = U, +z = F.
+  - TDD: RED was 12 compile errors; GREEN was 9 tests. The tests cover the round trip, distinct outward positions, all 18 moves plus 6 scrambles against `min2phase::from_moves`, move+inverse, applying the solver's solution reaching solved, and `axis_and_layer` against an f32 rotation.
+  - Parent re-ran the suite: 105 lib + 2 pipeline passed.
 
 ## Next step
-S9: D1 on `feat/cube-s9-cube-state`.
+S10: D2 on `feat/cube-s10-cube-view`, including an `examples/cube_preview.rs` harness so the renderer can be checked visually without a camera.
