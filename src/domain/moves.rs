@@ -38,6 +38,17 @@ pub struct Move {
     pub turn: Turn,
 }
 
+impl Move {
+    pub fn inverse(self) -> Self {
+        let turn = match self.turn {
+            Turn::Clockwise => Turn::CounterClockwise,
+            Turn::Double => Turn::Double,
+            Turn::CounterClockwise => Turn::Clockwise,
+        };
+        Self { turn, ..self }
+    }
+}
+
 impl fmt::Display for Move {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let suffix = match self.turn {
@@ -126,6 +137,14 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    #[test]
+    fn inverse_flips_quarter_turns_and_keeps_half_turns() {
+        let inverse = |text: &str| parse_moves(text).unwrap()[0].inverse().to_string();
+        assert_eq!(inverse("R"), "R'");
+        assert_eq!(inverse("U'"), "U");
+        assert_eq!(inverse("F2"), "F2");
     }
 
     #[test]

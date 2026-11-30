@@ -16,6 +16,7 @@ pub trait CubeSolver {
 pub struct SolveOutcome {
     /// Classified stickers in scan order, kept even when solving fails.
     pub faces: [[CubeColor; 9]; 6],
+    pub facelets: Facelets,
     pub moves: Result<Vec<Move>, SolveError>,
 }
 
@@ -26,8 +27,13 @@ pub fn solve_cube(samples: &[[Hsv; 9]; 6], solver: &(impl CubeSolver + ?Sized)) 
         samples: samples[i],
     });
     let faces = classify(&scans);
-    let moves = solver.solve(&facelets(&faces));
-    SolveOutcome { faces, moves }
+    let facelets = facelets(&faces);
+    let moves = solver.solve(&facelets);
+    SolveOutcome {
+        faces,
+        facelets,
+        moves,
+    }
 }
 
 #[cfg(test)]
@@ -111,6 +117,13 @@ mod tests {
         let outcome = solve_cube(&samples_of(&faces), &solver);
         assert_eq!(outcome.faces, faces);
         assert_eq!(outcome.moves, Ok(moves));
+    }
+
+    #[test]
+    fn outcome_carries_the_facelets_the_solver_saw() {
+        let faces = expected_faces();
+        let outcome = solve_cube(&samples_of(&faces), &FakeSolver::replying(Ok(vec![])));
+        assert_eq!(outcome.facelets, facelets(&faces));
     }
 
     #[test]
