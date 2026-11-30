@@ -1367,7 +1367,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "cube_solver_rust"
+name = "cube-solver"
 version = "0.1.0"
 dependencies = [
  "gpui-kit",
