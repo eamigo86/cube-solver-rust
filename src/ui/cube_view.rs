@@ -249,10 +249,13 @@ impl Render for CubeView {
                                         cx.emit(CubeEvent::TogglePlay);
                                     })),
                             )
+                            // gpui-kit's Slider is `flex_1`: it needs a sized parent or it
+                            // collapses to its thumb inside a content-sized row.
                             .child(
-                                Slider::new(&self.speed_slider)
-                                    .w(px(SLIDER_WIDTH))
-                                    .accessibility_label(i18n::speed_label(self.lang)),
+                                div().w(px(SLIDER_WIDTH)).child(
+                                    Slider::new(&self.speed_slider)
+                                        .accessibility_label(i18n::speed_label(self.lang)),
+                                ),
                             )
                             .child(
                                 div()
