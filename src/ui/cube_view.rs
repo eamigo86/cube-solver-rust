@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::time::Instant;
 
 use gpui_kit::component::ActiveTheme as _;
@@ -7,6 +8,7 @@ use super::cube3d::{build_scene, project_scene, turn_duration, Camera};
 use super::geometry::Rect;
 use super::i18n::{self, Lang};
 use super::palette::rgb_color;
+use crate::application::solution::Path;
 use crate::domain::cube_state::CubeState;
 use crate::domain::moves::Move;
 
@@ -15,8 +17,8 @@ const PANEL_RADIUS: f32 = 12.0;
 const HINT_BAND: f32 = 24.0;
 
 struct Animation {
-    from: CubeState,
-    mv: Move,
+    queue: VecDeque<Move>,
+    fast: bool,
     start: Instant,
 }
 
@@ -51,30 +53,38 @@ impl CubeView {
         cx.notify();
     }
 
-    /// Shows `from_state`, turns `mv` on it, and ends on `from_state.apply(mv)`. A running
-    /// animation is superseded, which lands it instantly.
-    pub fn animate(&mut self, from_state: CubeState, mv: Move, cx: &mut Context<Self>) {
-        self.state = from_state.clone();
+    /// Shows `path.from` and turns its quarters one after another. A running animation is
+    /// replaced.
+    pub fn play(&mut self, path: Path, cx: &mut Context<Self>) {
+        self.state = path.from;
         self.animation = Some(Animation {
-            from: from_state,
-            mv,
+            queue: path.turns.into(),
+            fast: path.fast,
             start: Instant::now(),
         });
         cx.notify();
     }
 
-    /// The in-flight move and its linear progress; lands the animation once it has finished.
+    /// The in-flight quarter turn and its linear progress; lands finished turns and starts the
+    /// next queued one.
     fn progress(&mut self) -> Option<(Move, f32)> {
-        let animation = self.animation.as_ref()?;
-        let total = turn_duration(animation.mv);
-        let elapsed = animation.start.elapsed();
-        if elapsed >= total {
-            self.state = animation.from.clone();
-            self.state.apply(animation.mv);
+        let animation = self.animation.as_mut()?;
+        let total = turn_duration(animation.fast);
+        while animation.start.elapsed() >= total {
+            let Some(done) = animation.queue.pop_front() else {
+                break;
+            };
+            self.state.apply(done);
+            animation.start += total;
+        }
+        let Some(&mv) = animation.queue.front() else {
             self.animation = None;
             return None;
-        }
-        Some((animation.mv, elapsed.as_secs_f32() / total.as_secs_f32()))
+        };
+        Some((
+            mv,
+            animation.start.elapsed().as_secs_f32() / total.as_secs_f32(),
+        ))
     }
 
     fn end_drag(&mut self, cx: &mut Context<Self>) {
@@ -87,10 +97,7 @@ impl CubeView {
 impl Render for CubeView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let progress = self.progress();
-        let pieces = match (&self.animation, progress) {
-            (Some(animation), Some(anim)) => build_scene(&animation.from, Some(anim)),
-            _ => build_scene(&self.state, None),
-        };
+        let pieces = build_scene(&self.state, progress);
         if progress.is_some() {
             window.request_animation_frame();
         }

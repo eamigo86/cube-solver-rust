@@ -14,7 +14,7 @@ use super::cube_view::CubeView;
 use super::i18n::{self, Lang};
 use super::mini_face::{classified_cells, mini_face};
 use super::palette::{rgb_color, sticker_rgb};
-use crate::application::solution::{notation, Playback, SolutionMode, SolveState, Turning};
+use crate::application::solution::{notation, Path, Playback, SolutionMode, SolveState};
 use crate::application::solve_cube::{solve_cube, CubeSolver, SolveOutcome};
 use crate::domain::color::{CubeColor, Hsv};
 use crate::domain::cube_state::CubeState;
@@ -118,9 +118,9 @@ impl ResultScreen {
         cx.notify();
     }
 
-    fn play(&mut self, turning: Option<Turning>, cx: &mut Context<Self>) {
-        if let (Some((from, mv)), Some(cube)) = (turning, &self.cube) {
-            cube.update(cx, |cube, cx| cube.animate(from, mv, cx));
+    fn play(&mut self, path: Option<Path>, cx: &mut Context<Self>) {
+        if let (Some(path), Some(cube)) = (path, &self.cube) {
+            cube.update(cx, |cube, cx| cube.play(path, cx));
         }
         cx.notify();
     }
@@ -132,20 +132,20 @@ impl ResultScreen {
         let Some(playback) = &mut self.playback else {
             return;
         };
-        let turning = if forward {
+        let path = if forward {
             playback.step_forward()
         } else {
             playback.step_back()
         };
-        self.play(turning, cx);
+        self.play(path, cx);
     }
 
     fn jump(&mut self, index: usize, cx: &mut Context<Self>) {
-        let turning = self
+        let path = self
             .playback
             .as_mut()
             .and_then(|playback| playback.jump_to_move(index));
-        self.play(turning, cx);
+        self.play(path, cx);
     }
 
     fn copy(&mut self, moves: &[Move], cx: &mut Context<Self>) {

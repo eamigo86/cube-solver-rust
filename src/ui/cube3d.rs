@@ -5,7 +5,7 @@ use super::geometry::Rect;
 use super::palette::sticker_rgb;
 use crate::domain::color::CubeColor;
 use crate::domain::cube_state::{CubeState, Sticker};
-use crate::domain::moves::{Move, Turn};
+use crate::domain::moves::Move;
 
 pub const CAMERA_DISTANCE: f32 = 9.25;
 pub const DRAG_RADIANS_PER_PIXEL: f32 = 0.01;
@@ -51,11 +51,8 @@ pub fn ease_out_cubic(t: f32) -> f32 {
     1.0 - (1.0 - t).powi(3)
 }
 
-pub fn turn_duration(mv: Move) -> Duration {
-    Duration::from_millis(match mv.turn {
-        Turn::Double => 680,
-        _ => 520,
-    })
+pub fn turn_duration(fast: bool) -> Duration {
+    Duration::from_millis(if fast { 260 } else { 520 })
 }
 
 #[derive(Debug, Clone)]
@@ -504,10 +501,9 @@ mod tests {
     }
 
     #[test]
-    fn half_turns_take_longer_than_quarter_turns() {
-        assert_eq!(turn_duration(mv("R")), Duration::from_millis(520));
-        assert_eq!(turn_duration(mv("R'")), Duration::from_millis(520));
-        assert_eq!(turn_duration(mv("R2")), Duration::from_millis(680));
+    fn turn_duration_depends_only_on_speed() {
+        assert_eq!(turn_duration(false), Duration::from_millis(520));
+        assert_eq!(turn_duration(true), Duration::from_millis(260));
     }
 
     #[test]

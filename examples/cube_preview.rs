@@ -1,6 +1,7 @@
 //! Visual harness for the 3D cube: no camera or solver. Plays a fixed sequence in a loop.
 use std::time::Duration;
 
+use cube_solver::application::solution::Path;
 use cube_solver::domain::cube_state::CubeState;
 use cube_solver::domain::moves::parse_moves;
 use cube_solver::ui::app::window_options;
@@ -51,7 +52,14 @@ fn main() {
                         cx.background_executor().timer(STEP_INTERVAL).await;
                         let before = state.clone();
                         state.apply(mv);
-                        player.update(cx, |view, cx| view.animate(before, mv, cx));
+                        player.update(cx, |view, cx| {
+                            let path = Path {
+                                from: before,
+                                turns: mv.quarters(),
+                                fast: false,
+                            };
+                            view.play(path, cx)
+                        });
                     }
                 })
                 .detach();

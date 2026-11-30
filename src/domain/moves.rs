@@ -47,6 +47,26 @@ impl Move {
         };
         Self { turn, ..self }
     }
+
+    /// The quarter turns that make up this move; a half turn is two clockwise quarters.
+    pub fn quarters(self) -> Vec<Move> {
+        match self.turn {
+            Turn::Double => vec![Self::quarter(self.face, Turn::Clockwise); 2],
+            _ => vec![self],
+        }
+    }
+
+    /// The quarter turns that undo this move; a half turn rewinds as two counter-clockwise quarters.
+    pub fn undo_quarters(self) -> Vec<Move> {
+        match self.turn {
+            Turn::Double => vec![Self::quarter(self.face, Turn::CounterClockwise); 2],
+            _ => vec![self.inverse()],
+        }
+    }
+
+    fn quarter(face: Face, turn: Turn) -> Self {
+        Self { face, turn }
+    }
 }
 
 impl fmt::Display for Move {
@@ -145,6 +165,26 @@ mod tests {
         assert_eq!(inverse("R"), "R'");
         assert_eq!(inverse("U'"), "U");
         assert_eq!(inverse("F2"), "F2");
+    }
+
+    fn shown(moves: Vec<Move>) -> Vec<String> {
+        moves.iter().map(Move::to_string).collect()
+    }
+
+    #[test]
+    fn quarters_split_half_turns_into_two_clockwise_quarters() {
+        let quarters = |text: &str| shown(parse_moves(text).unwrap()[0].quarters());
+        assert_eq!(quarters("R2"), ["R", "R"]);
+        assert_eq!(quarters("U"), ["U"]);
+        assert_eq!(quarters("F'"), ["F'"]);
+    }
+
+    #[test]
+    fn undo_quarters_rewind_counter_clockwise() {
+        let undo = |text: &str| shown(parse_moves(text).unwrap()[0].undo_quarters());
+        assert_eq!(undo("R2"), ["R'", "R'"]);
+        assert_eq!(undo("U"), ["U'"]);
+        assert_eq!(undo("F'"), ["F"]);
     }
 
     #[test]
