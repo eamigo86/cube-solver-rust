@@ -57,8 +57,10 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T2 Domain color: RGB->HSV (OpenCV scale), cone distance, per-cell median sampling of a 3x3 grid. Route: delegated writer.
 - [x] T3 Domain classifier: capacity-constrained assignment with iterative cone-mean refinement. Route: delegated writer.
 - [x] T4 Domain cube: scan sequence, orientation corrections, facelet string. No separate color-count validation: the capacity-constrained classifier guarantees 9 per color by construction, and physically impossible states are reported by the solver. Route: delegated writer.
-- [ ] T5 Domain moves + guided steps; application `SolveCube` use case + `CubeSolver` port; `min2phase` adapter with round-trip integration test. Route: delegated writer.
-- [ ] T6 Application `ScanSession` state + UI shell (theme, language) + scan screen (preview, grid, guide, capture via button/Space, face progress). Route: delegated writer.
+- [x] T5 Domain moves + guided steps; application `SolveCube` use case + `CubeSolver` port; `min2phase` adapter with round-trip integration test. Route: delegated writer.
+- [ ] T6a Application `ScanSession` (steps, capture, undo, restart, completion) + UI i18n EN/ES strings, TDD. Route: delegated writer.
+- [ ] T6b UI shell: title bar, light/dark (system default + toggle), language toggle. Async camera start with in-app "starting" and "unavailable/permission" states instead of a terminal exit. Camera selector. Route: delegated writer.
+- [ ] T6c Scan screen: mirrored preview with grid aligned to the sampled region at any window size, instruction panel, Capture (button + Space), Undo, Restart, 6-face progress with captured swatches. Route: delegated writer.
 - [ ] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
 - [ ] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
 - [ ] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
@@ -68,8 +70,10 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - S0: `feat/webcam-gpui-spike` (done, spike)
 - S1: T1 + T2 (~300), branch `feat/cube-s1-color`
 - S2: T3 + T4 (~380), branch `feat/cube-s2-classifier`
-- S3: T5 (~250), branch `feat/cube-s3-solver`
-- S4: T6 (~300), branch `feat/cube-s4-scan-ui`
+- S3a: T5 moves (141 actual), branch `feat/cube-s3a-moves` (points at `1adf89c`)
+- S3b: T5 use case + adapter + pipeline test (312 actual), branch `feat/cube-s3-solver`
+- S4a: T6a + T6b, branch `feat/cube-s4a-shell`
+- S4b: T6c, branch `feat/cube-s4b-scan-ui`
 - S5: T7 (~300), branch `feat/cube-s5-result-ui`
 - S6: T8 + T9 (~230), branch `feat/cube-s6-ci-release`
 - S7: T10 (~150), branch `feat/cube-s7-readme`
@@ -95,5 +99,13 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
   - T4 `db7e69c`: TDD. RED was 7 compile errors; GREEN was 4 passed. The `min2phase::from_moves` oracle (dev-dep) confirms the hand-derived R string and the `R U F' L2 D B'` round trip.
   - Checks: fmt, clippy, test (19 passed, re-run by parent) and release build all OK.
 
+- S3 (~453 authored lines, over budget, so split into S3a/S3b at the commit boundary):
+  - `1adf89c` moves parsing. RED E0422/E0433; GREEN 6 passed.
+  - `57dfce7`: `CubeSolver` port, `solve_cube` use case (fake-solver tests), `Min2PhaseSolver` adapter, and the `tests/pipeline.rs` end-to-end test (scrambled HSV samples -> solve -> applying the moves gives the solved cube). RED E0425/E0432; GREEN lib 32 + pipeline 2 passed (re-run by parent).
+  - Timings and quirks:
+    - First solve with table init ~198 ms in a debug build.
+    - `min2phase` emits `"B  D' L2 ..."`, and `"Error N"` on invalid cubes.
+    - The library prints debug output to stdout. This is harmless for the GUI, and a future cleanup could silence it.
+
 ## Next step
-S3: T5 moves + SolveCube + min2phase adapter on `feat/cube-s3-solver`.
+S4a: T6a + T6b on `feat/cube-s4a-shell`.
