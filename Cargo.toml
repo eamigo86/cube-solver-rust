@@ -1,0 +1,10 @@
+[package]
+name = "cube_solver_rust"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+gpui-kit = "0.12"
+nokhwa = { version = "0.10", features = ["input-native"] }
+# Same major as the version GPUI uses (RenderImage holds image::Frame).
+image = { version = "0.25", default-features = false }
