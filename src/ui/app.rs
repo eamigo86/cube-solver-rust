@@ -64,14 +64,16 @@ pub fn window_options(cx: &App) -> WindowOptions {
         title: Some(i18n::APP_TITLE.into()),
         ..TitleBar::title_bar_options()
     };
+    // Tall enough for the scan panel's three rows of progress faces plus the tip.
+    let window_size = size(px(1200.), px(900.));
     WindowOptions {
         titlebar: Some(titlebar),
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
             None,
-            size(px(1100.), px(720.)),
+            window_size,
             cx,
         ))),
-        window_min_size: Some(size(px(760.), px(520.))),
+        window_min_size: Some(window_size),
         ..TitleBar::window_options()
     }
 }
