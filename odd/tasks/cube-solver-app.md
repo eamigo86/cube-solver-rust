@@ -53,10 +53,10 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - Delivery: forecast ~1900 authored lines, above the ~400 budget. Strategy `ask-on-risk`; chain strategy: `stacked-to-main` (user, 2026-11-30). Each slice branch stacks on the previous one and its PR targets main in order. The spike branch `feat/webcam-gpui-spike` is the base slice. Branches stay local until a GitHub remote exists.
 
 ## Tasks
-- [ ] T1 Reorganize spike into clean layers (behavior unchanged, tests green). Route: delegated writer.
-- [ ] T2 Domain color: RGB->HSV (OpenCV scale), cone distance, per-cell median sampling of a 3x3 grid. Route: delegated writer.
+- [x] T1 Reorganize spike into clean layers (behavior unchanged, tests green). Route: delegated writer.
+- [x] T2 Domain color: RGB->HSV (OpenCV scale), cone distance, per-cell median sampling of a 3x3 grid. Route: delegated writer.
 - [ ] T3 Domain classifier: capacity-constrained assignment with iterative cone-mean refinement. Route: delegated writer.
-- [ ] T4 Domain cube: scan sequence, orientation corrections, facelet string, color-count validation. Route: delegated writer.
+- [ ] T4 Domain cube: scan sequence, orientation corrections, facelet string. No separate color-count validation: the capacity-constrained classifier guarantees 9 per color by construction, and physically impossible states are reported by the solver. Route: delegated writer.
 - [ ] T5 Domain moves + guided steps; application `SolveCube` use case + `CubeSolver` port; `min2phase` adapter with round-trip integration test. Route: delegated writer.
 - [ ] T6 Application `ScanSession` state + UI shell (theme, language) + scan screen (preview, grid, guide, capture via button/Space, face progress). Route: delegated writer.
 - [ ] T7 UI result screen (cube net, notation, guided steps, invalid-scan rescan), async solve. Route: delegated writer.
@@ -85,7 +85,10 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `cargo build --release`, local macOS bundle smoke test (user-run for camera), `actionlint`.
 
 ## Progress / evidence
-- (none yet)
+- S1 (`feat/cube-s1-color`):
+  - T1 `1661c7d`: crate renamed to `cube-solver` (lib + bin), layers `domain/infrastructure/ui`. 2 existing tests green.
+  - T2 `1cdc432`: TDD. RED was compile errors E0422/E0425/E0432/E0433 for the missing items; GREEN was `cargo test` 10 passed. The UI grid now uses domain `grid_rect`, so drawn = sampled (visual check pending).
+  - Checks per commit: fmt, clippy `-D warnings`, test and release build all OK. Parent re-ran `cargo test`: 10 passed.
 
 ## Next step
-Get the chain strategy, then T1.
+S2: T3 classifier + T4 facelets on `feat/cube-s2-classifier`.
