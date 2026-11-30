@@ -65,6 +65,10 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - [x] T8 CI workflow: fmt, clippy, test on 3 OS. Route: delegated writer.
 - [x] T9 Release workflow + macOS bundle (Info.plist with NSCameraUsageDescription) verified locally. Route: delegated writer.
 - [x] T10 README with usage and build instructions. Route: delegated writer.
+- [ ] T11 Scan panel polish from user feedback (2026-11-30, light-theme screenshot). Route: delegated writer.
+  - Undo/Restart buttons look good in both themes.
+  - Progress faces are larger, in 3 rows x 2 columns filling the panel width.
+  - Pending gray cells are visible in the light theme.
 
 ## Slice forecast (authored lines)
 - S0: `feat/webcam-gpui-spike` (done, spike)
@@ -77,6 +81,7 @@ The webcam-gpui-spike (`odd/tasks/webcam-gpui-spike.md`) proved that GPUI sustai
 - S5: T7 (~300), branch `feat/cube-s5-result-ui`
 - S6: T8 + T9 (~230), branch `feat/cube-s6-ci-release`
 - S7: T10 (~150), branch `feat/cube-s7-readme`
+- S8: T11 (~150), branch `feat/cube-s8-ui-polish`
 
 ## Acceptance criteria
 - A full scan of a real cube produces a valid solution. A scrambled-state round trip in tests (scramble -> facelets -> solve -> apply) returns the solved cube.
