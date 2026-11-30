@@ -29,6 +29,8 @@ jobs:
 
   macos:
     needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +47,7 @@ jobs:
             target/aarch64-apple-darwin/release/cube-solver \
             target/x86_64-apple-darwin/release/cube-solver
       - name: Bundle
-        run: scripts/bundle-macos.sh dist/cube-solver "${{ needs.version.outputs.value }}" dist
+        run: scripts/bundle-macos.sh dist/cube-solver "$VERSION" dist
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -53,6 +55,8 @@ jobs:
 
   windows:
     needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +68,7 @@ jobs:
         run: |
           $files = @('target/release/cube-solver.exe')
           if (Test-Path README.md) { $files += 'README.md' }
-          Compress-Archive -Path $files -DestinationPath "CubeSolver-${{ needs.version.outputs.value }}-windows-x64.zip"
+          Compress-Archive -Path $files -DestinationPath "CubeSolver-$env:VERSION-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -72,6 +76,8 @@ jobs:
 
   linux:
     needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +95,7 @@ jobs:
         run: |
           files=target/release/cube-solver
           [ -f README.md ] && files="$files README.md"
-          tar -czf "CubeSolver-${{ needs.version.outputs.value }}-linux-x64.tar.gz" \
+          tar -czf "CubeSolver-$VERSION-linux-x64.tar.gz" \
             --transform 's|.*/||' $files
       - uses: actions/upload-artifact@v4
         with:
