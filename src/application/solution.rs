@@ -163,6 +163,17 @@ impl Playback {
         self.moves.get(self.nav.index()).copied()
     }
 
+    /// Index of the move the step card shows: the one turning while auto-play runs, else the
+    /// next one to do.
+    pub fn card_move(&self) -> Option<usize> {
+        let index = if self.playing {
+            self.current_move()?
+        } else {
+            self.nav.index()
+        };
+        (index < self.moves.len()).then_some(index)
+    }
+
     /// Index of the move last applied, for highlighting.
     pub fn current_move(&self) -> Option<usize> {
         self.nav.index().checked_sub(1)
@@ -565,6 +576,31 @@ mod tests {
         );
         assert!(!playback.is_playing());
         assert!(playback.nav().is_done());
+    }
+
+    #[test]
+    fn the_step_card_follows_the_turning_move_while_playing() {
+        let mut playback = Playback::new(scrambled("R U F"), moves("F' U' R'"));
+        assert_eq!(playback.card_move(), Some(0));
+        playback.step_forward();
+        assert_eq!(playback.card_move(), Some(1));
+
+        playback.toggle_play();
+        assert_eq!(playback.card_move(), Some(1));
+        playback.advance_playing();
+        assert_eq!(playback.card_move(), Some(2));
+
+        playback.toggle_play();
+        assert_eq!(playback.card_move(), None);
+    }
+
+    #[test]
+    fn the_step_card_shows_done_once_play_reaches_the_end() {
+        let mut playback = Playback::new(scrambled("R"), moves("R'"));
+        playback.toggle_play();
+        assert_eq!(playback.card_move(), Some(0));
+        assert!(playback.advance_playing().is_none());
+        assert_eq!(playback.card_move(), None);
     }
 
     #[test]
