@@ -347,12 +347,15 @@ impl ResultScreen {
             theme.mono_font_family.clone(),
         );
         let nav = playback.nav();
-        let body = match playback.upcoming() {
-            Some(mv) => v_flex()
+        let card = playback
+            .card_move()
+            .map(|index| (index, playback.moves()[index]));
+        let body = match card {
+            Some((index, mv)) => v_flex()
                 .gap_3()
                 .child(div().text_sm().text_color(muted).child(i18n::step_counter(
                     lang,
-                    nav.index(),
+                    index,
                     nav.total(),
                 )))
                 .child(
