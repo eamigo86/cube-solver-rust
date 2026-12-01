@@ -4,7 +4,9 @@
 
 Scan a Rubik's cube with your webcam and get the solution as notation or as guided, step-by-step turns.
 
-Inspired by [Szostak21/Cube_Solver](https://github.com/Szostak21/Cube_Solver) (C++/OpenCV, MIT). This is a Rust rewrite built with gpui-kit. Solving uses the two-phase algorithm from the [`min2phase`](https://crates.io/crates/min2phase) crate.
+This is a Rust app built with gpui-kit. Solving uses the two-phase algorithm from the [`min2phase`](https://crates.io/crates/min2phase) crate.
+
+![Solve screen in Notation mode, with the animated 3D cube](docs/images/solve-notation.png)
 
 ## Install
 
@@ -64,6 +66,15 @@ Hold the cube with the **orange** center facing you and the **yellow** center on
 |------|--------------|
 | Notation | The full move sequence. **Copy** puts it on the clipboard. |
 | Step by step | One turn at a time. Use **Previous** / **Next**, the Left/Right arrow keys, or Space for next. |
+
+Below the solution, a 3D cube shows the state at the current step:
+
+- Drag the cube to rotate it.
+- Click a move in Notation to play it. Clicking a move further ahead or behind fast-forwards or rewinds to it at double speed.
+- **Play** runs the remaining steps one by one; **Pause** stops after the turn in progress.
+- The slider sets the animation speed, from 0.5x to 3x.
+
+![Step by step mode playing the solution on the 3D cube](docs/images/solve-step-by-step.png)
 
 Click **Scan again** to start over.
 
