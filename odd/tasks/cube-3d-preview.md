@@ -133,5 +133,23 @@ Same as `cube-solver-app`:
 - Every half turn is split into two quarter turns. When rewinding, a half turn plays as two counter-clockwise quarters.
 - A new command replaces any queued animation and starts from the logical state.
 
+## Release (2026-11-30)
+- Publishing decisions (user):
+  - public repo eamigo86/cube-solver-rust;
+  - MIT license;
+  - one PR instead of the stacked chain (`size:exception`, about 6.8k authored lines without `Cargo.lock`).
+- Added before the release, at the user's request:
+  - `2088ab0` docs: license the project under MIT. LICENSE ships in the DMG, zip and tar.gz.
+  - `b2150b5` feat: add a Rubik's cube app icon:
+    - `scripts/make-icons.swift` renders `packaging/icons/{AppIcon.icns, cube-solver.ico, cube-solver.png}`;
+    - macOS: `CFBundleIconFile`;
+    - Windows: `build.rs` + `winresource` embed the icon as resource ID 1, which GPUI loads;
+    - Linux: the PNG goes in the tarball.
+- PR #1 CI passed: macOS 4m45s, Ubuntu 4m36s, Windows 6m51s. These were the first Linux/Windows builds.
+- Merged as `1f4d23d` (merge commit, history kept). Tagged `v0.1.0`, which triggered the Release workflow.
+
+- The Release workflow passed (20m11s). "Cube Solver v0.1.0" is published, not a draft, with `CubeSolver-0.1.0-macos-universal.dmg` (24.1 MB), `-windows-x64.zip` (10.4 MB) and `-linux-x64.tar.gz` (20.0 MB).
+- README (PR #2): Solve screenshots from a user session (window-only captures, dark theme), a section on the 3D cube controls, and the intro reworded without the "Inspired by" line (user request).
+
 ## Next step
-Publish: create the GitHub repository, land the branches on main and tag v0.1.0 (user request 2026-11-30).
+Check the Windows icon on a Windows machine.
