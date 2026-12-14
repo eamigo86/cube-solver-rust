@@ -96,21 +96,37 @@ impl StepNav {
     }
 }
 
-/// Quarter turns to animate from `from`; `fast` marks a jump across several solution moves.
+/// Quarter turns to animate from `from`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Path {
     pub from: CubeState,
     pub turns: Vec<Move>,
-    pub fast: bool,
 }
 
-/// The guided solution played over the cube: `nav.index()` moves are already applied.
+/// What the cube must do after a click on a move.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClickResult {
+    Nothing,
+    Jump(CubeState),
+    Animate(Path),
+}
+
+/// Who drives the cube after each turn: Play, a right-click travel to `target`, or nobody.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Auto {
+    Idle,
+    Playing,
+    Traveling { target: usize },
+}
+
+/// The guided solution played over the cube: `nav.index()` moves are already applied, counting
+/// the one whose turn is in flight.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Playback {
     initial: CubeState,
     moves: Vec<Move>,
     nav: StepNav,
-    playing: bool,
+    auto: Auto,
 }
 
 impl Playback {
@@ -120,33 +136,41 @@ impl Playback {
             initial,
             moves,
             nav,
-            playing: false,
+            auto: Auto::Idle,
         }
     }
 
     pub fn is_playing(&self) -> bool {
-        self.playing
+        self.auto == Auto::Playing
     }
 
-    /// Starts auto-play with the next move, or pauses it. Does nothing at the end.
+    /// Starts auto-play from the current position (also taking over a travel), or pauses it.
+    /// Does nothing at the end.
     pub fn toggle_play(&mut self) -> Option<Path> {
-        if self.playing {
-            self.playing = false;
-            return None;
-        }
-        let path = self.forward()?;
-        self.playing = true;
-        Some(path)
-    }
-
-    /// Called when the cube finishes its queue: the next path while playing, and a stop at the
-    /// end of the solution.
-    pub fn advance_playing(&mut self) -> Option<Path> {
-        if !self.playing {
+        if self.is_playing() {
+            self.auto = Auto::Idle;
             return None;
         }
         let path = self.forward();
-        self.playing = path.is_some();
+        self.auto = if path.is_some() {
+            Auto::Playing
+        } else {
+            Auto::Idle
+        };
+        path
+    }
+
+    /// Called when the cube finishes its queue: the next path while playing or travelling, and a
+    /// stop at the end of the solution or the travel target.
+    pub fn advance(&mut self) -> Option<Path> {
+        let path = match self.auto {
+            Auto::Idle => None,
+            Auto::Playing => self.forward(),
+            Auto::Traveling { target } => self.step_toward(target),
+        };
+        if path.is_none() {
+            self.auto = Auto::Idle;
+        }
         path
     }
 
@@ -163,13 +187,13 @@ impl Playback {
         self.moves.get(self.nav.index()).copied()
     }
 
-    /// Index of the move the step card shows: the one turning while auto-play runs, else the
+    /// Index of the move the step card shows: the one turning while auto-advance runs, else the
     /// next one to do.
     pub fn card_move(&self) -> Option<usize> {
-        let index = if self.playing {
-            self.current_move()?
-        } else {
+        let index = if self.auto == Auto::Idle {
             self.nav.index()
+        } else {
+            self.current_move()?
         };
         (index < self.moves.len()).then_some(index)
     }
@@ -188,8 +212,39 @@ impl Playback {
     }
 
     pub fn step_forward(&mut self) -> Option<Path> {
-        self.playing = false;
+        self.auto = Auto::Idle;
         self.forward()
+    }
+
+    pub fn step_back(&mut self) -> Option<Path> {
+        self.auto = Auto::Idle;
+        self.backward()
+    }
+
+    /// A click on move `index`, which targets the position right after it. Any click first stops
+    /// Play and a running travel. Left (`animate == false`) jumps there; right travels there
+    /// one move at a time.
+    pub fn click_move(&mut self, index: usize, animate: bool) -> ClickResult {
+        self.auto = Auto::Idle;
+        let target = index + 1;
+        if index >= self.moves.len() || target == self.nav.index() {
+            return ClickResult::Nothing;
+        }
+        if !animate {
+            self.nav.seek(target);
+            return ClickResult::Jump(self.state_at(target));
+        }
+        self.auto = Auto::Traveling { target };
+        self.step_toward(target)
+            .map_or(ClickResult::Nothing, ClickResult::Animate)
+    }
+
+    fn step_toward(&mut self, target: usize) -> Option<Path> {
+        match target.cmp(&self.nav.index()) {
+            std::cmp::Ordering::Greater => self.forward(),
+            std::cmp::Ordering::Less => self.backward(),
+            std::cmp::Ordering::Equal => None,
+        }
     }
 
     fn forward(&mut self) -> Option<Path> {
@@ -199,63 +254,23 @@ impl Playback {
         Some(Path {
             from,
             turns: mv.quarters(),
-            fast: false,
         })
     }
 
-    pub fn step_back(&mut self) -> Option<Path> {
-        self.playing = false;
+    fn backward(&mut self) -> Option<Path> {
         let mv = *self.moves.get(self.current_move()?)?;
         let from = self.state_at(self.nav.index());
         self.nav.prev();
         Some(Path {
             from,
             turns: mv.undo_quarters(),
-            fast: false,
         })
-    }
-
-    /// Travels to the position right after move `index`: forward by playing the moves in
-    /// between, backward by undoing them, or by replaying the move when already there.
-    pub fn jump_to_move(&mut self, index: usize) -> Option<Path> {
-        self.playing = false;
-        let mv = *self.moves.get(index)?;
-        let at = self.nav.index();
-        let target = index + 1;
-        let path = if target > at {
-            Path {
-                from: self.state_at(at),
-                turns: self.moves[at..target]
-                    .iter()
-                    .flat_map(|m| m.quarters())
-                    .collect(),
-                fast: target - at > 1,
-            }
-        } else if target < at {
-            Path {
-                from: self.state_at(at),
-                turns: self.moves[target..at]
-                    .iter()
-                    .rev()
-                    .flat_map(|m| m.undo_quarters())
-                    .collect(),
-                fast: at - target > 1,
-            }
-        } else {
-            Path {
-                from: self.state_at(index),
-                turns: mv.quarters(),
-                fast: false,
-            }
-        };
-        self.nav.seek(target);
-        Some(path)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{notation, Path, Playback, SolutionMode, SolveState, StepNav};
+    use super::{notation, Auto, ClickResult, Path, Playback, SolutionMode, SolveState, StepNav};
     use crate::application::solve_cube::{CubeSolver, SolveError};
     use crate::domain::cube_state::CubeState;
     use crate::domain::moves::{parse_moves, Move, Turn};
@@ -393,7 +408,6 @@ mod tests {
             (path.from.clone(), shown(&path)),
             (scrambled("R U"), vec!["U'".to_string()])
         );
-        assert!(!path.fast);
         assert_eq!(playback.current_move(), Some(0));
         let path = playback.step_forward().unwrap();
         assert_eq!(
@@ -410,7 +424,6 @@ mod tests {
         let mut playback = Playback::new(scrambled("R2"), moves("R2"));
         let path = playback.step_forward().unwrap();
         assert_eq!(shown(&path), ["R", "R"]);
-        assert!(!path.fast);
         assert!(apply_path(&path).is_solved());
     }
 
@@ -425,7 +438,6 @@ mod tests {
             (path.from.clone(), shown(&path)),
             (scrambled(""), vec!["R".to_string()])
         );
-        assert!(!path.fast);
         assert_eq!(playback.nav().index(), 1);
         assert_eq!(playback.current_move(), Some(0));
         playback.step_back().unwrap();
@@ -443,85 +455,6 @@ mod tests {
     }
 
     #[test]
-    fn jump_forward_plays_every_skipped_move_fast() {
-        let mut playback = Playback::new(scrambled("R U F"), moves("F' U' R'"));
-        let path = playback.jump_to_move(2).unwrap();
-        assert_eq!(path.from, scrambled("R U F"));
-        assert_eq!(shown(&path), ["F'", "U'", "R'"]);
-        assert!(path.fast);
-        assert_eq!(playback.nav().index(), 3);
-    }
-
-    #[test]
-    fn jump_to_the_next_move_is_a_single_normal_speed_move() {
-        let mut playback = Playback::new(scrambled("R U"), moves("U' R'"));
-        let path = playback.jump_to_move(0).unwrap();
-        assert_eq!(shown(&path), ["U'"]);
-        assert!(!path.fast);
-        assert_eq!(playback.nav().index(), 1);
-    }
-
-    #[test]
-    fn jump_back_rewinds_with_inverses_and_keeps_the_clicked_move_applied() {
-        let mut playback = Playback::new(scrambled("R U F"), moves("F' U2 R'"));
-        playback.jump_to_move(2);
-        let path = playback.jump_to_move(0).unwrap();
-        assert_eq!(path.from, playback.state_at(3));
-        assert_eq!(shown(&path), ["R", "U'", "U'"]);
-        assert!(path.fast);
-        assert_eq!(playback.nav().index(), 1);
-        assert_eq!(apply_path(&path), playback.state_at(1));
-    }
-
-    #[test]
-    fn jump_back_one_move_is_a_normal_speed_rewind() {
-        let mut playback = Playback::new(scrambled("R U"), moves("U' R'"));
-        playback.jump_to_move(1);
-        let path = playback.jump_to_move(0).unwrap();
-        assert_eq!(shown(&path), ["R"]);
-        assert!(!path.fast);
-        assert_eq!(playback.nav().index(), 1);
-    }
-
-    #[test]
-    fn jump_to_the_current_move_replays_it_from_before() {
-        let mut playback = Playback::new(scrambled("R U"), moves("U' R'"));
-        playback.jump_to_move(1);
-        let path = playback.jump_to_move(1).unwrap();
-        assert_eq!(path.from, scrambled("R"));
-        assert_eq!(shown(&path), ["R'"]);
-        assert!(!path.fast);
-        assert_eq!(playback.nav().index(), 2);
-    }
-
-    #[test]
-    fn jump_out_of_range_changes_nothing() {
-        let mut playback = Playback::new(scrambled("R U"), moves("U' R'"));
-        assert!(playback.jump_to_move(2).is_none());
-        assert_eq!(playback.nav().index(), 0);
-    }
-
-    #[test]
-    fn every_path_ends_on_the_state_after_its_target_move() {
-        let mut playback = solved_playback("R U F' L2 D B' U2 R F2 D' L B2 U R2");
-        let total = playback.nav().total();
-        assert!(total > 4);
-        for start in 0..=total {
-            for target in 0..total {
-                playback.nav.seek(start);
-                let path = playback.jump_to_move(target).unwrap();
-                assert!(path.turns.iter().all(is_quarter), "{start}->{target}");
-                assert_eq!(
-                    apply_path(&path),
-                    playback.state_at(target + 1),
-                    "{start}->{target}"
-                );
-                assert_eq!(playback.nav().index(), target + 1);
-            }
-        }
-    }
-
-    #[test]
     fn next_and_prev_paths_end_on_the_new_position() {
         let mut playback = solved_playback("R U F' L2 D B' U2 R");
         while let Some(path) = playback.step_forward() {
@@ -534,12 +467,226 @@ mod tests {
         }
     }
 
+    fn long_playback() -> Playback {
+        solved_playback("R U F' L2 D B' U2 R F2 D' L B2 U R2")
+    }
+
+    fn chain_to(playback: &mut Playback, start: usize, first: Path, target: usize) {
+        let (mut prev, mut path) = (start, first);
+        loop {
+            let after = playback.nav().index();
+            assert_eq!(after.abs_diff(prev), 1);
+            assert!(path.turns.iter().all(is_quarter));
+            assert_eq!(path.from, playback.state_at(prev));
+            assert_eq!(apply_path(&path), playback.state_at(after));
+            prev = after;
+            match playback.advance() {
+                Some(next) => path = next,
+                None => break,
+            }
+        }
+        assert_eq!(playback.nav().index(), target);
+        assert!(!playback.is_playing());
+    }
+
     #[test]
-    fn toggle_play_starts_with_the_next_move_at_normal_speed() {
+    fn a_left_click_jumps_straight_to_the_clicked_step() {
+        let mut playback = long_playback();
+        assert_eq!(
+            playback.click_move(3, false),
+            ClickResult::Jump(playback.state_at(4))
+        );
+        assert_eq!(playback.nav().index(), 4);
+        assert_eq!(playback.current_move(), Some(3));
+        assert_eq!(
+            playback.click_move(0, false),
+            ClickResult::Jump(playback.state_at(1))
+        );
+        assert_eq!(playback.nav().index(), 1);
+    }
+
+    #[test]
+    fn a_click_on_the_current_step_moves_nothing() {
+        let mut playback = long_playback();
+        playback.click_move(2, false);
+        for animate in [false, true] {
+            assert_eq!(playback.click_move(2, animate), ClickResult::Nothing);
+            assert_eq!(playback.nav().index(), 3);
+        }
+    }
+
+    #[test]
+    fn a_click_outside_the_solution_does_nothing() {
+        let mut playback = long_playback();
+        let total = playback.nav().total();
+        assert_eq!(playback.click_move(total, true), ClickResult::Nothing);
+        assert_eq!(playback.nav().index(), 0);
+    }
+
+    #[test]
+    fn a_click_on_the_current_step_stops_play() {
+        let mut playback = long_playback();
+        playback.click_move(1, false);
+        playback.toggle_play();
+        assert_eq!(playback.nav().index(), 3);
+        assert_eq!(playback.click_move(2, false), ClickResult::Nothing);
+        assert!(!playback.is_playing());
+        assert!(playback.advance().is_none());
+    }
+
+    #[test]
+    fn a_click_on_the_current_step_stops_a_travel_after_the_turn_in_flight() {
+        let mut playback = long_playback();
+        playback.click_move(5, true);
+        playback.advance();
+        assert_eq!(playback.nav().index(), 2);
+        assert_eq!(playback.click_move(1, true), ClickResult::Nothing);
+        assert!(playback.advance().is_none());
+        assert_eq!(playback.nav().index(), 2);
+    }
+
+    #[test]
+    fn a_click_during_play_pauses_it_and_does_its_own_action() {
+        let mut playback = long_playback();
+        playback.toggle_play();
+        let jump = playback.click_move(6, false);
+        assert!(matches!(jump, ClickResult::Jump(_)));
+        assert!(!playback.is_playing());
+        assert!(playback.advance().is_none());
+
+        playback.toggle_play();
+        assert!(matches!(
+            playback.click_move(0, true),
+            ClickResult::Animate(_)
+        ));
+        assert!(!playback.is_playing());
+    }
+
+    #[test]
+    fn a_right_click_travels_one_move_at_a_time_to_any_step() {
+        let mut playback = long_playback();
+        let total = playback.nav().total();
+        for start in 0..=total {
+            for target in 0..total {
+                playback.nav.seek(start);
+                playback.auto = Auto::Idle;
+                match playback.click_move(target, true) {
+                    ClickResult::Nothing => assert_eq!(start, target + 1),
+                    ClickResult::Animate(first) => {
+                        chain_to(&mut playback, start, first, target + 1);
+                    }
+                    ClickResult::Jump(_) => panic!("a right click never jumps"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_travel_updates_the_highlight_with_every_move() {
+        let mut playback = long_playback();
+        playback.click_move(3, true);
+        assert_eq!(playback.current_move(), Some(0));
+        assert_eq!(playback.card_move(), Some(0));
+        playback.advance();
+        assert_eq!(playback.current_move(), Some(1));
+        playback.advance();
+        playback.advance();
+        assert_eq!(playback.current_move(), Some(3));
+        assert!(playback.advance().is_none());
+        assert_eq!(playback.nav().index(), 4);
+    }
+
+    #[test]
+    fn a_backward_travel_undoes_the_applied_moves() {
+        let mut playback = Playback::new(scrambled("R U F"), moves("F' U2 R'"));
+        playback.click_move(2, false);
+        let first = match playback.click_move(0, true) {
+            ClickResult::Animate(path) => path,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(first.from, playback.state_at(3));
+        assert_eq!(shown(&first), ["R"]);
+        let second = playback.advance().unwrap();
+        assert_eq!(shown(&second), ["U'", "U'"]);
+        assert!(playback.advance().is_none());
+        assert_eq!(playback.nav().index(), 1);
+    }
+
+    #[test]
+    fn a_right_click_during_a_travel_retargets_from_the_current_position() {
+        let mut playback = long_playback();
+        playback.click_move(7, true);
+        playback.advance();
+        playback.advance();
+        assert_eq!(playback.nav().index(), 3);
+        let path = match playback.click_move(0, true) {
+            ClickResult::Animate(path) => path,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(path.from, playback.state_at(3));
+        assert_eq!(playback.nav().index(), 2);
+        chain_to(&mut playback, 3, path, 1);
+    }
+
+    #[test]
+    fn a_left_click_during_a_travel_jumps_and_cancels_it() {
+        let mut playback = long_playback();
+        playback.click_move(7, true);
+        playback.advance();
+        let jump = playback.click_move(4, false);
+        assert_eq!(jump, ClickResult::Jump(playback.state_at(5)));
+        assert!(playback.advance().is_none());
+        assert_eq!(playback.nav().index(), 5);
+    }
+
+    #[test]
+    fn a_travel_is_not_reported_as_playing() {
+        let mut playback = long_playback();
+        playback.click_move(4, true);
+        assert!(!playback.is_playing());
+    }
+
+    #[test]
+    fn play_during_a_travel_continues_playing_from_the_current_position() {
+        let mut playback = long_playback();
+        playback.click_move(2, true);
+        playback.advance();
+        assert_eq!(playback.nav().index(), 2);
+        let path = playback.toggle_play().unwrap();
+        assert!(playback.is_playing());
+        assert_eq!(path.from, playback.state_at(2));
+        assert_eq!(playback.nav().index(), 3);
+        let total = playback.nav().total();
+        while playback.advance().is_some() {}
+        assert_eq!(playback.nav().index(), total);
+        assert!(!playback.is_playing());
+    }
+
+    #[test]
+    fn pausing_play_lets_the_turn_in_flight_finish() {
+        let mut playback = long_playback();
+        playback.toggle_play();
+        assert!(playback.toggle_play().is_none());
+        assert!(playback.advance().is_none());
+        assert_eq!(playback.nav().index(), 1);
+    }
+
+    #[test]
+    fn next_and_prev_stop_a_travel() {
+        let mut playback = long_playback();
+        playback.click_move(6, true);
+        playback.step_forward();
+        assert!(playback.advance().is_none());
+        playback.click_move(0, true);
+        playback.step_back();
+        assert!(playback.advance().is_none());
+    }
+
+    #[test]
+    fn toggle_play_starts_with_the_next_move() {
         let mut playback = Playback::new(scrambled("R U"), moves("U' R'"));
         let path = playback.toggle_play().unwrap();
         assert_eq!(shown(&path), vec!["U'".to_string()]);
-        assert!(!path.fast);
         assert!(playback.is_playing());
         assert_eq!(playback.nav().index(), 1);
     }
@@ -551,7 +698,7 @@ mod tests {
         assert!(playback.toggle_play().is_none());
         assert!(!playback.is_playing());
         assert_eq!(playback.nav().index(), 1);
-        assert!(playback.advance_playing().is_none());
+        assert!(playback.advance().is_none());
     }
 
     #[test]
@@ -563,11 +710,11 @@ mod tests {
     }
 
     #[test]
-    fn advance_playing_walks_every_remaining_move_then_stops() {
+    fn advance_walks_every_remaining_move_then_stops() {
         let mut playback = Playback::new(scrambled("R U F"), moves("F' U' R'"));
         playback.step_forward();
         let mut shown_moves = vec![shown(&playback.toggle_play().unwrap())];
-        while let Some(path) = playback.advance_playing() {
+        while let Some(path) = playback.advance() {
             shown_moves.push(shown(&path));
         }
         assert_eq!(
@@ -587,7 +734,7 @@ mod tests {
 
         playback.toggle_play();
         assert_eq!(playback.card_move(), Some(1));
-        playback.advance_playing();
+        playback.advance();
         assert_eq!(playback.card_move(), Some(2));
 
         playback.toggle_play();
@@ -599,14 +746,14 @@ mod tests {
         let mut playback = Playback::new(scrambled("R"), moves("R'"));
         playback.toggle_play();
         assert_eq!(playback.card_move(), Some(0));
-        assert!(playback.advance_playing().is_none());
+        assert!(playback.advance().is_none());
         assert_eq!(playback.card_move(), None);
     }
 
     #[test]
-    fn advance_playing_is_idle_when_not_playing() {
+    fn advance_is_idle_when_not_playing() {
         let mut playback = Playback::new(scrambled("R U"), moves("U' R'"));
-        assert!(playback.advance_playing().is_none());
+        assert!(playback.advance().is_none());
         assert_eq!(playback.nav().index(), 0);
     }
 
@@ -620,7 +767,7 @@ mod tests {
         playback.step_back();
         assert!(!playback.is_playing());
         playback.toggle_play();
-        playback.jump_to_move(2);
+        playback.click_move(2, false);
         assert!(!playback.is_playing());
     }
 

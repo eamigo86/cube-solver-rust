@@ -24,7 +24,6 @@ const SPEED_LABEL_WIDTH: f32 = 36.0;
 
 struct Animation {
     queue: VecDeque<Move>,
-    fast: bool,
     start: Instant,
 }
 
@@ -102,7 +101,6 @@ impl CubeView {
         self.state = path.from;
         self.animation = Some(Animation {
             queue: path.turns.into(),
-            fast: path.fast,
             start: Instant::now(),
         });
         cx.notify();
@@ -113,7 +111,7 @@ impl CubeView {
     fn progress(&mut self, cx: &mut Context<Self>) -> Option<(Move, f32)> {
         let speed = self.speed;
         let animation = self.animation.as_mut()?;
-        let total = turn_duration(animation.fast, speed);
+        let total = turn_duration(speed);
         while animation.start.elapsed() >= total {
             let Some(done) = animation.queue.pop_front() else {
                 break;

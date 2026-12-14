@@ -56,7 +56,6 @@ fn main() {
                             let path = Path {
                                 from: before,
                                 turns: mv.quarters(),
-                                fast: false,
                             };
                             view.play(path, cx)
                         });
