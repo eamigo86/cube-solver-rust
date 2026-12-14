@@ -9,3 +9,4 @@ pub mod preview;
 pub mod result_screen;
 pub mod scan_screen;
 pub mod theme_choice;
+pub mod turn_clock;
