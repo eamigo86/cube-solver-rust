@@ -319,6 +319,12 @@ impl ResultScreen {
                         this.click_move(index, false, cx);
                         this.refocus(window, cx);
                     }))
+                    .on_aux_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                        if event.is_right_click() {
+                            this.click_move(index, true, cx);
+                            this.refocus(window, cx);
+                        }
+                    }))
             })
             .collect();
         let copy_label = if self.copied {
