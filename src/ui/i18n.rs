@@ -156,8 +156,8 @@ pub fn pause_label(lang: Lang) -> &'static str {
 pub fn click_move_hint(lang: Lang) -> &'static str {
     pick(
         lang,
-        "Click a move to play it on the cube",
-        "Haz clic en un movimiento para verlo en el cubo",
+        "Click a move to jump to it · right-click to animate up to it",
+        "Haz clic en un movimiento para saltar a él · clic derecho para animar hasta él",
     )
 }
 
@@ -333,11 +333,11 @@ mod tests {
     fn move_hint_is_translated() {
         assert_eq!(
             click_move_hint(Lang::En),
-            "Click a move to play it on the cube"
+            "Click a move to jump to it · right-click to animate up to it"
         );
         assert_eq!(
             click_move_hint(Lang::Es),
-            "Haz clic en un movimiento para verlo en el cubo"
+            "Haz clic en un movimiento para saltar a él · clic derecho para animar hasta él"
         );
     }
 

@@ -52,9 +52,8 @@ pub fn ease_out_cubic(t: f32) -> f32 {
     1.0 - (1.0 - t).powi(3)
 }
 
-pub fn turn_duration(fast: bool, speed: AnimationSpeed) -> Duration {
-    let base_ms = if fast { 260.0 } else { 520.0 };
-    Duration::from_millis((base_ms / speed.value()).round() as u64)
+pub fn turn_duration(speed: AnimationSpeed) -> Duration {
+    Duration::from_millis((520.0 / speed.value()).round() as u64)
 }
 
 #[derive(Debug, Clone)]
@@ -504,15 +503,19 @@ mod tests {
     }
 
     #[test]
-    fn turn_duration_scales_with_jump_and_chosen_speed() {
-        let normal = AnimationSpeed::default();
-        assert_eq!(turn_duration(false, normal), Duration::from_millis(520));
-        assert_eq!(turn_duration(true, normal), Duration::from_millis(260));
-        let double = AnimationSpeed::new(2.0);
-        assert_eq!(turn_duration(false, double), Duration::from_millis(260));
-        assert_eq!(turn_duration(true, double), Duration::from_millis(130));
-        let slow = AnimationSpeed::new(0.5);
-        assert_eq!(turn_duration(false, slow), Duration::from_millis(1040));
+    fn turn_duration_scales_with_the_chosen_speed() {
+        assert_eq!(
+            turn_duration(AnimationSpeed::default()),
+            Duration::from_millis(520)
+        );
+        assert_eq!(
+            turn_duration(AnimationSpeed::new(2.0)),
+            Duration::from_millis(260)
+        );
+        assert_eq!(
+            turn_duration(AnimationSpeed::new(0.5)),
+            Duration::from_millis(1040)
+        );
     }
 
     #[test]

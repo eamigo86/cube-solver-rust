@@ -39,9 +39,9 @@ Direct dependencies on 2026-12-14:
 
 ## Tasks
 - [x] U1 `cargo update`; fmt, clippy and tests pass; the cube preview renders. PR A on branch `chore/update-deps`. Route: inline (one mechanical lockfile change).
-- [ ] U2 Read the gpui-kit 0.13 and 1.0 release notes and breaking changes. Route: delegated research.
-- [ ] U3 Migrate to gpui-kit 1.0; fmt, clippy and tests pass. PR B on branch `chore/gpui-kit-1.0`. Route: delegated writer (API breaks across several UI files).
-- [ ] U4 Visual check of the migrated app: scan, solve, 3D cube, themes, languages. Route: user + window captures.
+- [x] U2 Read the gpui-kit 0.13 and 1.0 release notes and breaking changes. Route: delegated research.
+- [x] U3 Migrate to gpui-kit 1.0; fmt, clippy and tests pass. PR B on branch `chore/gpui-kit-1.0`. Route: delegated writer (API breaks across several UI files).
+- [x] U4 Visual check of the migrated app: scan, solve, 3D cube, themes, languages. Route: user + window captures.
 
 ## Acceptance criteria
 - Both PRs pass CI on macOS, Ubuntu and Windows.
@@ -54,5 +54,12 @@ Direct dependencies on 2026-12-14:
   - `cargo test`: 157 lib + 2 pipeline passed.
   - Parent window capture of `examples/cube_preview` (release): the cube rendered mid-turn with the Play button, slider and hint. The capture was then deleted.
 
+- U2/U3 (2026-12-14), delegated writer, commit `15e86af` chore(deps): migrate to gpui-kit 1.0.
+  - Only one break hit: `open_window` returns a `Task`, so `.expect` became `.detach_and_log_err(cx)` in `src/main.rs` and `examples/cube_preview.rs`.
+  - `IconName` non-exhaustive: no exhaustive matches in the repo. The repo has no `Colorize::mix` use.
+  - `gpui-pre` is gone from the tree; GPUI is 0.3.0.
+  - fmt and clippy clean; 157 + 2 tests passed; release builds.
+- U4 (2026-12-14): the user tested the migrated app (scan, solve, 3D cube, themes, languages): "todo funciona bien". The parent saw the scan screen with live video in a window capture; the captures were deleted.
+
 ## Next step
-U2 + U3: gpui-kit 1.0 migration.
+Done. PR A (#4) and PR B (`chore/gpui-kit-1.0`, which also carries notation-click-modes) await CI and merge.

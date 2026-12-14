@@ -7,10 +7,11 @@ use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _};
 use gpui_kit::*;
 
-use super::cube3d::{build_scene, project_scene, turn_duration, Camera};
+use super::cube3d::{build_scene, project_scene, Camera};
 use super::geometry::Rect;
 use super::i18n::{self, Lang};
 use super::palette::rgb_color;
+use super::turn_clock::TurnClock;
 use crate::application::solution::Path;
 use crate::application::speed::AnimationSpeed;
 use crate::domain::cube_state::CubeState;
@@ -24,8 +25,8 @@ const SPEED_LABEL_WIDTH: f32 = 36.0;
 
 struct Animation {
     queue: VecDeque<Move>,
-    fast: bool,
-    start: Instant,
+    clock: TurnClock,
+    last_tick: Instant,
 }
 
 pub enum CubeEvent {
@@ -96,40 +97,52 @@ impl CubeView {
         cx.notify();
     }
 
-    /// Shows `path.from` and turns its quarters one after another. A running animation is
-    /// replaced.
+    /// Turns the quarters of `path`. If a turn is in flight and `path.from` is where the
+    /// running queue ends, the queue keeps going into `path` without a snap; otherwise it is
+    /// replaced and starts from `path.from`.
     pub fn play(&mut self, path: Path, cx: &mut Context<Self>) {
+        if let Some(animation) = self.animation.as_mut() {
+            let mut end = self.state.clone();
+            for &mv in &animation.queue {
+                end.apply(mv);
+            }
+            if end == path.from {
+                animation.queue.extend(path.turns);
+                cx.notify();
+                return;
+            }
+        }
         self.state = path.from;
         self.animation = Some(Animation {
             queue: path.turns.into(),
-            fast: path.fast,
-            start: Instant::now(),
+            clock: TurnClock::default(),
+            last_tick: Instant::now(),
         });
         cx.notify();
     }
 
-    /// The in-flight quarter turn and its linear progress; lands finished turns and starts the
-    /// next queued one.
+    /// The in-flight quarter turn and its linear progress; lands finished turns using the live
+    /// speed.
     fn progress(&mut self, cx: &mut Context<Self>) -> Option<(Move, f32)> {
         let speed = self.speed;
         let animation = self.animation.as_mut()?;
-        let total = turn_duration(animation.fast, speed);
-        while animation.start.elapsed() >= total {
+        let now = Instant::now();
+        animation.clock.advance(
+            now - std::mem::replace(&mut animation.last_tick, now),
+            speed,
+        );
+        for _ in 0..animation.clock.take_completed() {
             let Some(done) = animation.queue.pop_front() else {
                 break;
             };
             self.state.apply(done);
-            animation.start += total;
         }
         let Some(&mv) = animation.queue.front() else {
             self.animation = None;
             cx.emit(CubeEvent::Drained);
             return None;
         };
-        Some((
-            mv,
-            animation.start.elapsed().as_secs_f32() / total.as_secs_f32(),
-        ))
+        Some((mv, animation.clock.progress()))
     }
 
     fn end_drag(&mut self, cx: &mut Context<Self>) {

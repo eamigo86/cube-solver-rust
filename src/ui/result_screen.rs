@@ -14,7 +14,9 @@ use super::cube_view::{CubeEvent, CubeView};
 use super::i18n::{self, Lang};
 use super::mini_face::{classified_cells, mini_face};
 use super::palette::{rgb_color, sticker_rgb};
-use crate::application::solution::{notation, Path, Playback, SolutionMode, SolveState};
+use crate::application::solution::{
+    notation, ClickResult, Path, Playback, SolutionMode, SolveState,
+};
 use crate::application::solve_cube::{solve_cube, CubeSolver, SolveOutcome};
 use crate::domain::color::{CubeColor, Hsv};
 use crate::domain::cube_state::CubeState;
@@ -118,7 +120,7 @@ impl ResultScreen {
             });
             self._cube_subscription = Some(cx.subscribe(&cube, |this, _, event, cx| match event {
                 CubeEvent::TogglePlay => this.toggle_play(cx),
-                CubeEvent::Drained => this.advance_playing(cx),
+                CubeEvent::Drained => this.advance(cx),
             }));
             self.cube = Some(cube);
             self.playback = Some(playback);
@@ -145,8 +147,8 @@ impl ResultScreen {
         self.play(path, cx);
     }
 
-    fn advance_playing(&mut self, cx: &mut Context<Self>) {
-        let path = self.playback.as_mut().and_then(Playback::advance_playing);
+    fn advance(&mut self, cx: &mut Context<Self>) {
+        let path = self.playback.as_mut().and_then(Playback::advance);
         self.play(path, cx);
     }
 
@@ -165,11 +167,24 @@ impl ResultScreen {
         self.play(path, cx);
     }
 
-    fn jump(&mut self, index: usize, cx: &mut Context<Self>) {
-        let path = self
+    fn click_move(&mut self, index: usize, animate: bool, cx: &mut Context<Self>) {
+        let Some(result) = self
             .playback
             .as_mut()
-            .and_then(|playback| playback.jump_to_move(index));
+            .map(|playback| playback.click_move(index, animate))
+        else {
+            return;
+        };
+        let path = match result {
+            ClickResult::Nothing => None,
+            ClickResult::Jump(state) => {
+                if let Some(cube) = &self.cube {
+                    cube.update(cx, |cube, cx| cube.set_state(state, cx));
+                }
+                None
+            }
+            ClickResult::Animate(path) => Some(path),
+        };
         self.play(path, cx);
     }
 
@@ -301,8 +316,14 @@ impl ResultScreen {
                     .hover(move |style| style.bg(hover))
                     .child(mv.to_string())
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        this.jump(index, cx);
+                        this.click_move(index, false, cx);
                         this.refocus(window, cx);
+                    }))
+                    .on_aux_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                        if event.is_right_click() {
+                            this.click_move(index, true, cx);
+                            this.refocus(window, cx);
+                        }
                     }))
             })
             .collect();
