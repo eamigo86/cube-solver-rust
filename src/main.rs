@@ -20,7 +20,7 @@ fn main() {
             gpui_kit::open_window(window_options(cx), cx, |window, cx| {
                 cx.new(|cx| CubeSolverApp::new(shared, Arc::new(Min2PhaseSolver), window, cx))
             })
-            .expect("failed to open window");
+            .detach_and_log_err(cx);
             cx.activate(true);
         });
 }

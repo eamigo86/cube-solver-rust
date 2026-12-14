@@ -65,7 +65,7 @@ fn main() {
                 .detach();
                 cx.new(|_| Harness { cube })
             })
-            .expect("failed to open window");
+            .detach_and_log_err(cx);
             cx.activate(true);
         });
 }
